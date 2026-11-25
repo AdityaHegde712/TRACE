@@ -25,6 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
     eval_parser.add_argument("--model", choices=["attfuse", "where2comm"], required=True)
     eval_parser.add_argument("--validate-dir", type=Path, default=DEFAULT_VALIDATE_DIR)
     eval_parser.add_argument("--checkpoint", type=Path, default=None)
+    eval_parser.add_argument("--checkpoint-dir", type=Path, default=None)
     eval_parser.add_argument("--config", type=Path, default=None)
     eval_parser.add_argument("--scenario", type=str, default=None)
     eval_parser.add_argument("--max-samples", type=int, default=None)
@@ -54,6 +55,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             model_name=args.model,
             validate_dir=args.validate_dir,
             checkpoint_path=args.checkpoint,
+            checkpoint_dir=args.checkpoint_dir,
             config_path=args.config,
             scenario=args.scenario,
             max_samples=args.max_samples,

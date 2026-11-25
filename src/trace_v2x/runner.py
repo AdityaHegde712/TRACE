@@ -73,6 +73,21 @@ def _build_dataset_and_loader(hypes: dict[str, Any], validate_dir: Path, visuali
     return dataset, loader
 
 
+def resolve_checkpoint_dir(checkpoint_dir: Path) -> tuple[Path | None, Path]:
+    """Resolve config.yaml and checkpoint (.pth) from a checkpoint directory."""
+    if not checkpoint_dir.exists():
+        raise FileNotFoundError(f"Checkpoint directory not found: {checkpoint_dir}")
+    cfg_path = checkpoint_dir / "config.yaml"
+    resolved_cfg = cfg_path if cfg_path.exists() else None
+    latest = checkpoint_dir / "latest.pth"
+    if latest.exists():
+        return resolved_cfg, latest
+    candidates = sorted(checkpoint_dir.glob("*.pth"))
+    if not candidates:
+        raise FileNotFoundError(f"No .pth checkpoint found in: {checkpoint_dir}")
+    return resolved_cfg, candidates[-1]
+
+
 def _load_model_for_eval(
     model_name: str,
     config_path: Path | None,
@@ -112,6 +127,7 @@ def run_eval(
     model_name: str,
     validate_dir: Path = DEFAULT_VALIDATE_DIR,
     checkpoint_path: Path | None = None,
+    checkpoint_dir: Path | None = None,
     config_path: Path | None = None,
     scenario: str | None = None,
     max_samples: int | None = None,
@@ -125,6 +141,11 @@ def run_eval(
     apply_opencood_shims()
     from opencood.tools import inference_utils, train_utils
     from opencood.utils import eval_utils
+
+    if checkpoint_dir is not None:
+        dir_cfg, dir_ckpt = resolve_checkpoint_dir(checkpoint_dir)
+        config_path = config_path or dir_cfg
+        checkpoint_path = checkpoint_path or dir_ckpt
 
     device = torch.device(device_name if torch.cuda.is_available() else "cpu")
     hypes, model = _load_model_for_eval(model_name, config_path, checkpoint_path, comm_thre, device)

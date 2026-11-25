@@ -62,3 +62,43 @@ def test_cli_warm_start_dispatches_to_runner(tmp_path: Path) -> None:
     kwargs = mock_ws.call_args.kwargs
     assert kwargs["out_ckpt_path"] == tmp_path / "where2comm_warm.pth"
     assert kwargs["verify_sample"] is True
+
+
+def test_cli_eval_accepts_checkpoint_dir(tmp_path: Path) -> None:
+    fake_record = EvalRecord(
+        model_name="where2comm",
+        comm_thre=0.01,
+        ap_30=0.5,
+        ap_50=0.4,
+        ap_70=0.3,
+        avg_kb_per_frame=500.0,
+        num_samples=2,
+        scenario="2021_08_20_21_48_35",
+    )
+    ckpt_dir = tmp_path / "agc_v2v"
+    ckpt_dir.mkdir()
+    with patch("trace_v2x.cli.run_eval", return_value=[fake_record]) as mock_eval:
+        exit_code = main(
+            [
+                "eval",
+                "--model",
+                "where2comm",
+                "--checkpoint-dir",
+                str(ckpt_dir),
+                "--out-dir",
+                str(tmp_path / "out"),
+            ]
+        )
+
+    assert exit_code == 0
+    assert mock_eval.call_args.kwargs["checkpoint_dir"] == ckpt_dir
+
+
+def test_resolve_checkpoint_dir_finds_config_and_latest(tmp_path: Path) -> None:
+    from trace_v2x.runner import resolve_checkpoint_dir
+
+    (tmp_path / "config.yaml").write_text("name: test\n", encoding="utf-8")
+    (tmp_path / "latest.pth").write_bytes(b"pt")
+    cfg, ckpt = resolve_checkpoint_dir(tmp_path)
+    assert cfg == tmp_path / "config.yaml"
+    assert ckpt == tmp_path / "latest.pth"
