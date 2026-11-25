@@ -39,6 +39,7 @@ packages = [
     "src/scenario_gen",
     "src/spike_dependence",
     "src/trace_contracts",
+    "src/trace_v2x",
 ]
 
 [tool.pytest.ini_options]
