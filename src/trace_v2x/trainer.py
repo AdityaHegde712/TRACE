@@ -12,6 +12,7 @@ import torch
 import yaml
 from torch.utils.data import DataLoader
 
+from trace_v2x.dataloader import build_dataloader
 from trace_v2x.shims import apply_opencood_shims
 
 DEFAULT_TRAIN_DIR = Path("data/opv2v/train")
@@ -108,10 +109,11 @@ def run_train(
     smoke: bool = False,
     max_train_batches: int | None = None,
     max_val_batches: int | None = None,
-    out_dir: Path = Path("artifacts/where2comm_train"),
+        out_dir: Path = Path("artifacts/where2comm_train"),
     device_name: str = "cuda",
+    num_workers: int = 4,
 ) -> TrainSummary:
-    """Run headless OpenCOOD training with Windows num_workers=0 and flush=True logging."""
+    """Run headless OpenCOOD training with configurable DataLoader workers and flush=True logging."""
     if model_name != "where2comm":
         raise ValueError(f"Unsupported training model: {model_name}")
     if warm_start_path is not None and not warm_start_path.exists():
@@ -138,23 +140,23 @@ def run_train(
     val_dataset = build_dataset(hypes, visualize=False, train=False)
 
     batch_size = int(hypes["train_params"]["batch_size"])
-    train_loader = DataLoader(
+    train_loader = build_dataloader(
         train_dataset,
         batch_size=batch_size,
-        num_workers=0,
-        collate_fn=train_dataset.collate_batch_train,
+        num_workers=num_workers,
         shuffle=True,
         pin_memory=False,
         drop_last=True,
+        dataloader_cls=DataLoader,
     )
-    val_loader = DataLoader(
+    val_loader = build_dataloader(
         val_dataset,
         batch_size=batch_size,
-        num_workers=0,
-        collate_fn=train_dataset.collate_batch_train,
+        num_workers=num_workers,
         shuffle=False,
         pin_memory=False,
         drop_last=False,
+        dataloader_cls=DataLoader,
     )
 
     device = torch.device(device_name if torch.cuda.is_available() else "cpu")

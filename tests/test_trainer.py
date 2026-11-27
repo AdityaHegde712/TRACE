@@ -167,6 +167,7 @@ def test_run_train_smoke_saves_eval_compatible_checkpoint(tmp_path: Path) -> Non
             smoke=True,
             out_dir=out_dir,
             device_name="cpu",
+            num_workers=0,
         )
 
     mock_shims.assert_called_once()

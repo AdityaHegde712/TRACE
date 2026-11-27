@@ -53,6 +53,7 @@ def build_parser() -> argparse.ArgumentParser:
     train_parser.add_argument("--smoke", action="store_true")
     train_parser.add_argument("--max-train-batches", type=int, default=None)
     train_parser.add_argument("--max-val-batches", type=int, default=None)
+    train_parser.add_argument("--num-workers", type=int, default=4)
     train_parser.add_argument("--out-dir", type=Path, default=Path("artifacts/where2comm_train"))
 
     return parser
@@ -104,6 +105,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             max_train_batches=args.max_train_batches,
             max_val_batches=args.max_val_batches,
             out_dir=args.out_dir,
+            num_workers=args.num_workers,
         )
         print(json.dumps(summary.to_dict(), indent=2))
         return 0
