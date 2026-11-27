@@ -36,6 +36,8 @@ class _DummyLoss(nn.Module):
 class _DummyDataset:
     def __init__(self, length: int) -> None:
         self._length = length
+        self.params = {"preprocess": {}}
+        self.train = True
 
     def __len__(self) -> int:
         return self._length
@@ -186,6 +188,70 @@ def test_run_train_smoke_saves_eval_compatible_checkpoint(tmp_path: Path) -> Non
 
     summary_json = json.loads((out_dir / "train_summary.json").read_text(encoding="utf-8"))
     assert summary_json["epochs_completed"] == 1
+
+
+def test_run_train_caps_val_loader_workers(tmp_path: Path) -> None:
+    cfg_path = tmp_path / "where2comm.yaml"
+    cfg_path.write_text("name: point_pillar_where2comm\n", encoding="utf-8")
+    train_dir = tmp_path / "train"
+    val_dir = tmp_path / "validate"
+    train_dir.mkdir()
+    val_dir.mkdir()
+
+    base_hypes = {
+        "name": "point_pillar_where2comm",
+        "root_dir": "/old/train",
+        "validate_dir": "/old/val",
+        "train_params": {"batch_size": 1, "epoches": 1, "eval_freq": 1, "save_freq": 1, "max_cav": 5},
+        "lr_scheduler": {"core_method": "cosineannealwarm", "epoches": 1},
+    }
+
+    fake_model = _DummyModel()
+    fake_loss = _DummyLoss()
+    fake_optimizer = torch.optim.Adam(fake_model.parameters(), lr=2e-4)
+    fake_scheduler = MagicMock()
+    fake_train_utils = SimpleNamespace(
+        create_model=lambda h: fake_model,
+        create_loss=lambda h: fake_loss,
+        setup_optimizer=lambda h, m: fake_optimizer,
+        setup_lr_schedular=lambda h, o, steps: fake_scheduler,
+        to_device=lambda data, dev: data,
+    )
+    fake_yaml_utils = SimpleNamespace(load_yaml=lambda p: dict(base_hypes))
+    train_ds = _DummyDataset(4)
+    val_ds = _DummyDataset(4)
+
+    def _build_dataset(hypes: dict, visualize: bool = False, train: bool = True):
+        return train_ds if train else val_ds
+
+    dataloader_num_workers: list[int] = []
+    real_dataloader = torch.utils.data.DataLoader
+
+    def _spy_dataloader(dataset, **kwargs):
+        dataloader_num_workers.append(kwargs.get("num_workers", -1))
+        safe_kwargs = {k: v for k, v in kwargs.items() if k not in {"persistent_workers", "prefetch_factor"}}
+        safe_kwargs["num_workers"] = 0
+        return real_dataloader(dataset, **safe_kwargs)
+
+    with (
+        patch("trace_v2x.trainer.apply_opencood_shims"),
+        patch("trace_v2x.trainer._import_opencood_train_modules", return_value=(fake_yaml_utils, fake_train_utils, _build_dataset)),
+        patch("trace_v2x.trainer.DataLoader", side_effect=_spy_dataloader),
+    ):
+        run_train(
+            model_name="where2comm",
+            config_path=cfg_path,
+            train_dir=train_dir,
+            validate_dir=val_dir,
+            smoke=True,
+            max_train_batches=2,
+            max_val_batches=2,
+            out_dir=tmp_path / "out",
+            device_name="cpu",
+            num_workers=10,
+        )
+
+    assert dataloader_num_workers == [10, 2]
 
 
 def test_run_train_missing_warm_start_raises(tmp_path: Path) -> None:

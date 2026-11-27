@@ -149,10 +149,11 @@ def run_train(
         drop_last=True,
         dataloader_cls=DataLoader,
     )
+    val_workers = min(num_workers, 2)
     val_loader = build_dataloader(
         val_dataset,
         batch_size=batch_size,
-        num_workers=num_workers,
+        num_workers=val_workers,
         shuffle=False,
         pin_memory=False,
         drop_last=False,
