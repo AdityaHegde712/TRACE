@@ -86,7 +86,7 @@ def build_dataloader(
         wrapped,
         batch_size=batch_size,
         num_workers=num_workers,
-        persistent_workers=True,
+        persistent_workers=False,
         prefetch_factor=prefetch_factor,
         collate_fn=wrapped.collate_batch_train,
         shuffle=shuffle,

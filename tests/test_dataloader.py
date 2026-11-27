@@ -109,7 +109,7 @@ def test_build_dataloader_zero_workers_omits_multiprocess_kwargs() -> None:
     assert "prefetch_factor" not in loader
 
 
-def test_build_dataloader_multi_workers_wraps_and_sets_persistent_prefetch() -> None:
+def test_build_dataloader_multi_workers_wraps_and_sets_non_persistent_prefetch() -> None:
     ds = _PicklableDummyDataset(length=4)
     captured: list[dict[str, Any]] = []
 
@@ -118,13 +118,13 @@ def test_build_dataloader_multi_workers_wraps_and_sets_persistent_prefetch() -> 
         return captured[-1]
 
     with patch("trace_v2x.dataloader.DataLoader", side_effect=_fake_dataloader):
-        loader = build_dataloader(ds, batch_size=2, num_workers=2, shuffle=False, drop_last=False)
+        loader = build_dataloader(ds, batch_size=2, num_workers=10, shuffle=False, drop_last=False)
 
     assert isinstance(loader["dataset"], PicklableDatasetWrapper)
     assert loader["dataset"]._dataset is ds
     assert loader["collate_fn"] == loader["dataset"].collate_batch_train
-    assert loader["num_workers"] == 2
-    assert loader["persistent_workers"] is True
+    assert loader["num_workers"] == 10
+    assert loader["persistent_workers"] is False
     assert loader["prefetch_factor"] == 2
     assert loader["shuffle"] is False
     assert loader["drop_last"] is False

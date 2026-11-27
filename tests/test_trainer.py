@@ -190,20 +190,21 @@ def test_run_train_smoke_saves_eval_compatible_checkpoint(tmp_path: Path) -> Non
     assert summary_json["epochs_completed"] == 1
 
 
-def test_run_train_caps_val_loader_workers(tmp_path: Path) -> None:
+def test_run_train_uses_symmetric_workers_and_start_epoch(tmp_path: Path) -> None:
     cfg_path = tmp_path / "where2comm.yaml"
     cfg_path.write_text("name: point_pillar_where2comm\n", encoding="utf-8")
     train_dir = tmp_path / "train"
     val_dir = tmp_path / "validate"
     train_dir.mkdir()
     val_dir.mkdir()
+    out_dir = tmp_path / "out"
 
     base_hypes = {
         "name": "point_pillar_where2comm",
         "root_dir": "/old/train",
         "validate_dir": "/old/val",
-        "train_params": {"batch_size": 1, "epoches": 1, "eval_freq": 1, "save_freq": 1, "max_cav": 5},
-        "lr_scheduler": {"core_method": "cosineannealwarm", "epoches": 1},
+        "train_params": {"batch_size": 1, "epoches": 4, "eval_freq": 1, "save_freq": 1, "max_cav": 5},
+        "lr_scheduler": {"core_method": "cosineannealwarm", "epoches": 4},
     }
 
     fake_model = _DummyModel()
@@ -238,20 +239,30 @@ def test_run_train_caps_val_loader_workers(tmp_path: Path) -> None:
         patch("trace_v2x.trainer._import_opencood_train_modules", return_value=(fake_yaml_utils, fake_train_utils, _build_dataset)),
         patch("trace_v2x.trainer.DataLoader", side_effect=_spy_dataloader),
     ):
-        run_train(
+        summary = run_train(
             model_name="where2comm",
             config_path=cfg_path,
             train_dir=train_dir,
             validate_dir=val_dir,
+            epochs=4,
+            start_epoch=2,
             smoke=True,
             max_train_batches=2,
             max_val_batches=2,
-            out_dir=tmp_path / "out",
+            out_dir=out_dir,
             device_name="cpu",
             num_workers=10,
         )
 
-    assert dataloader_num_workers == [10, 2]
+    assert dataloader_num_workers == [10, 10]
+    assert [entry["epoch"] for entry in summary.epoch_history] == [3, 4]
+    assert not (out_dir / "net_epoch1.pth").exists()
+    assert not (out_dir / "net_epoch2.pth").exists()
+    assert (out_dir / "net_epoch3.pth").exists()
+    assert (out_dir / "net_epoch4.pth").exists()
+    # num_steps = len(train_loader) = 4; epoch=2 -> step 8, epoch=3 -> step 12, plus batch steps (8,9) & (12,13)
+    epoch_step_calls = [call.args[0] for call in fake_scheduler.step_update.call_args_list]
+    assert epoch_step_calls == [8, 8, 9, 12, 12, 13]
 
 
 def test_run_train_missing_warm_start_raises(tmp_path: Path) -> None:

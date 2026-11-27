@@ -112,10 +112,13 @@ def run_train(
         out_dir: Path = Path("artifacts/where2comm_train"),
     device_name: str = "cuda",
     num_workers: int = 4,
+    start_epoch: int = 0,
 ) -> TrainSummary:
     """Run headless OpenCOOD training with configurable DataLoader workers and flush=True logging."""
     if model_name != "where2comm":
         raise ValueError(f"Unsupported training model: {model_name}")
+    if start_epoch < 0:
+        raise ValueError(f"start_epoch must be >= 0, got {start_epoch}")
     if warm_start_path is not None and not warm_start_path.exists():
         raise FileNotFoundError(f"Warm-start checkpoint not found: {warm_start_path}")
 
@@ -149,11 +152,10 @@ def run_train(
         drop_last=True,
         dataloader_cls=DataLoader,
     )
-    val_workers = min(num_workers, 2)
     val_loader = build_dataloader(
         val_dataset,
         batch_size=batch_size,
-        num_workers=val_workers,
+        num_workers=num_workers,
         shuffle=False,
         pin_memory=False,
         drop_last=False,
@@ -189,7 +191,7 @@ def run_train(
         flush=True,
     )
 
-    for epoch in range(effective_epochs):
+    for epoch in range(start_epoch, effective_epochs):
         _step_scheduler_epoch(scheduler, scheduler_name, epoch, num_steps)
         lr_now = float(optimizer.param_groups[0]["lr"])
         print(f"[Epoch {epoch + 1}/{effective_epochs}] lr={lr_now:.7f}", flush=True)
@@ -235,6 +237,8 @@ def run_train(
                     output_dict = model(batch_data["ego"])
                     val_loss = criterion(output_dict, batch_data["ego"]["label_dict"])
                     val_losses.append(float(val_loss.detach().cpu().item()))
+                    if smoke or (val_idx + 1) % 200 == 0:
+                        print(f"  [Epoch {epoch + 1}] val batch {val_idx + 1}", flush=True)
             val_batches = len(val_losses)
             mean_val_loss = statistics.mean(val_losses) if val_losses else 0.0
             print(f"  [Epoch {epoch + 1}] val_loss={mean_val_loss:.4f} ({val_batches} batches)", flush=True)

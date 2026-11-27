@@ -50,6 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
     train_parser.add_argument("--validate-dir", type=Path, default=DEFAULT_VALIDATE_DIR)
     train_parser.add_argument("--warm-start", type=Path, default=None)
     train_parser.add_argument("--epochs", type=int, default=None)
+    train_parser.add_argument("--start-epoch", type=int, default=0)
     train_parser.add_argument("--smoke", action="store_true")
     train_parser.add_argument("--max-train-batches", type=int, default=None)
     train_parser.add_argument("--max-val-batches", type=int, default=None)
@@ -101,6 +102,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             validate_dir=args.validate_dir,
             warm_start_path=args.warm_start,
             epochs=args.epochs,
+            start_epoch=args.start_epoch,
             smoke=args.smoke,
             max_train_batches=args.max_train_batches,
             max_val_batches=args.max_val_batches,
