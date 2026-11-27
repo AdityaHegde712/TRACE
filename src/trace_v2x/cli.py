@@ -14,6 +14,7 @@ from trace_v2x.runner import (
     run_eval,
     run_warm_start,
 )
+from trace_v2x.trainer import DEFAULT_TRAIN_DIR, run_train
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -41,6 +42,18 @@ def build_parser() -> argparse.ArgumentParser:
     ws_parser.add_argument("--verify-sample", action="store_true")
     ws_parser.add_argument("--validate-dir", type=Path, default=DEFAULT_VALIDATE_DIR)
     ws_parser.add_argument("--scenario", type=str, default=None)
+
+    train_parser = subparsers.add_parser("train", help="Train Where2comm on OPV2V")
+    train_parser.add_argument("--model", choices=["where2comm"], default="where2comm")
+    train_parser.add_argument("--config", type=Path, default=DEFAULT_WHERE2COMM_CONFIG)
+    train_parser.add_argument("--train-dir", type=Path, default=DEFAULT_TRAIN_DIR)
+    train_parser.add_argument("--validate-dir", type=Path, default=DEFAULT_VALIDATE_DIR)
+    train_parser.add_argument("--warm-start", type=Path, default=None)
+    train_parser.add_argument("--epochs", type=int, default=None)
+    train_parser.add_argument("--smoke", action="store_true")
+    train_parser.add_argument("--max-train-batches", type=int, default=None)
+    train_parser.add_argument("--max-val-batches", type=int, default=None)
+    train_parser.add_argument("--out-dir", type=Path, default=Path("artifacts/where2comm_train"))
 
     return parser
 
@@ -77,6 +90,22 @@ def main(argv: Sequence[str] | None = None) -> int:
             scenario=args.scenario,
         )
         print(json.dumps(summary, indent=2))
+        return 0
+
+    if args.command == "train":
+        summary = run_train(
+            model_name=args.model,
+            config_path=args.config,
+            train_dir=args.train_dir,
+            validate_dir=args.validate_dir,
+            warm_start_path=args.warm_start,
+            epochs=args.epochs,
+            smoke=args.smoke,
+            max_train_batches=args.max_train_batches,
+            max_val_batches=args.max_val_batches,
+            out_dir=args.out_dir,
+        )
+        print(json.dumps(summary.to_dict(), indent=2))
         return 0
 
     return 1

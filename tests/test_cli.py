@@ -102,3 +102,41 @@ def test_resolve_checkpoint_dir_finds_config_and_latest(tmp_path: Path) -> None:
     cfg, ckpt = resolve_checkpoint_dir(tmp_path)
     assert cfg == tmp_path / "config.yaml"
     assert ckpt == tmp_path / "latest.pth"
+
+
+def test_cli_train_dispatches_to_trainer(tmp_path: Path) -> None:
+    from trace_v2x.trainer import TrainSummary
+
+    fake_summary = TrainSummary(
+        model_name="where2comm",
+        out_dir=str(tmp_path / "ckpt"),
+        config_path=str(tmp_path / "ckpt" / "config.yaml"),
+        last_checkpoint=str(tmp_path / "ckpt" / "net_epoch1.pth"),
+        epochs_completed=1,
+        smoke=True,
+        final_train_loss=1.25,
+        final_val_loss=1.10,
+        epoch_history=[{"epoch": 1, "train_loss": 1.25, "val_loss": 1.10, "train_batches": 16, "val_batches": 8}],
+    )
+    warm_ckpt = tmp_path / "where2comm_warm.pth"
+    with patch("trace_v2x.cli.run_train", return_value=fake_summary) as mock_train:
+        exit_code = main(
+            [
+                "train",
+                "--model",
+                "where2comm",
+                "--warm-start",
+                str(warm_ckpt),
+                "--smoke",
+                "--out-dir",
+                str(tmp_path / "ckpt"),
+            ]
+        )
+
+    assert exit_code == 0
+    mock_train.assert_called_once()
+    kwargs = mock_train.call_args.kwargs
+    assert kwargs["model_name"] == "where2comm"
+    assert kwargs["warm_start_path"] == warm_ckpt
+    assert kwargs["smoke"] is True
+    assert kwargs["out_dir"] == tmp_path / "ckpt"
