@@ -11,6 +11,7 @@ import pytest
 from trace_v2x.metrics import (
     EvalRecord,
     compute_payload_kb,
+    late_fusion_payload_kb,
     tensor_payload_kb,
     write_metrics_csv,
     write_metrics_json,
@@ -81,3 +82,26 @@ def test_write_metrics_json_and_csv(tmp_path: Path) -> None:
     assert rows[0]["model_name"] == "attfuse"
     assert float(rows[0]["ap_50"]) == pytest.approx(0.95)
     assert float(rows[1]["avg_kb_per_frame"]) == pytest.approx(1200.5)
+
+
+def test_late_fusion_payload_kb_counts_collaborator_boxes_only() -> None:
+    import torch
+
+    # sigmoid(0.0) = 0.5 > 0.20 (counts); sigmoid(-5.0) ~= 0.0067 <= 0.20 (ignored)
+    ego_psm = torch.tensor([[[[5.0, 5.0]]]])  # ego must be excluded from tx payload
+    cav1_psm = torch.tensor([[[[5.0, -5.0], [5.0, -5.0]]]])  # 2 boxes above 0.20
+    cav2_psm = torch.tensor([[[[-5.0, -5.0]]]])  # 0 boxes above 0.20
+    output_dict = {
+        "ego": {"psm": ego_psm},
+        "cav_1": {"psm": cav1_psm},
+        "cav_2": {"psm": cav2_psm},
+    }
+    # 2 boxes * 8 float32 (7 box coords + 1 score) * 4 bytes / 1024 = 64 / 1024 = 0.0625 KiB
+    assert late_fusion_payload_kb(output_dict, score_threshold=0.20) == pytest.approx(0.0625)
+
+
+def test_late_fusion_payload_kb_ego_only_returns_zero() -> None:
+    import torch
+
+    output_dict = {"ego": {"psm": torch.tensor([[[[5.0]]]])}}
+    assert late_fusion_payload_kb(output_dict, score_threshold=0.20) == 0.0

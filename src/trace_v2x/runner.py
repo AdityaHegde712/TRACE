@@ -16,6 +16,7 @@ from trace_v2x.bev_render import render_bev_frame
 from trace_v2x.dataloader import build_dataloader
 from trace_v2x.metrics import (
     EvalRecord,
+    late_fusion_payload_kb,
     tensor_payload_kb,
     write_metrics_csv,
     write_metrics_json,
@@ -24,6 +25,8 @@ from trace_v2x.shims import apply_opencood_shims
 from trace_v2x.warm_start import build_warm_start_checkpoint
 
 DEFAULT_ATTFUSE_DIR = Path("data/checkpoints/attfuse/pointpillar_attentive_fusion/pointpillar_attentive_fusion")
+DEFAULT_LATE_FUSION_DIR = Path("data/checkpoints/late_fusion")
+DEFAULT_LATE_FUSION_CONFIG = Path("third_party/OpenCOOD/opencood/hypes_yaml/point_pillar_late_fusion.yaml")
 DEFAULT_WHERE2COMM_CONFIG = Path("third_party/OpenCOOD/opencood/hypes_yaml/point_pillar_where2comm.yaml")
 DEFAULT_VALIDATE_DIR = Path("data/opv2v/validate")
 
@@ -108,6 +111,13 @@ def _load_model_for_eval(
     elif model_name == "where2comm":
         cfg = config_path or DEFAULT_WHERE2COMM_CONFIG
         ckpt = checkpoint_path
+    elif model_name in ("no_fusion", "late_fusion"):
+        dir_cfg: Path | None = None
+        dir_ckpt: Path | None = None
+        if checkpoint_path is None and DEFAULT_LATE_FUSION_DIR.exists():
+            dir_cfg, dir_ckpt = resolve_checkpoint_dir(DEFAULT_LATE_FUSION_DIR)
+        cfg = config_path or dir_cfg or DEFAULT_LATE_FUSION_CONFIG
+        ckpt = checkpoint_path or dir_ckpt
     else:
         raise ValueError(f"Unsupported model_name: {model_name}")
 
@@ -125,6 +135,34 @@ def _load_model_for_eval(
     model.to(device)
     model.eval()
     return hypes, model
+
+
+def _run_single_batch_inference(
+    model_name: str,
+    batch_data: dict[str, Any],
+    model: Any,
+    dataset: Any,
+    inference_utils_mod: Any,
+) -> tuple[Any, Any, Any, float | None]:
+    """Run one-batch inference and return (pred_boxes, pred_score, gt_boxes, frame_kb)."""
+    if model_name == "no_fusion":
+        ego_only = {"ego": batch_data["ego"]}
+        output_dict = {"ego": model(batch_data["ego"])}
+        pred_box_tensor, pred_score, gt_box_tensor = dataset.post_process(ego_only, output_dict)
+        return pred_box_tensor, pred_score, gt_box_tensor, 0.0
+
+    if model_name == "late_fusion":
+        output_dict = {cav_id: model(cav_content) for cav_id, cav_content in batch_data.items()}
+        pred_box_tensor, pred_score, gt_box_tensor = dataset.post_process(batch_data, output_dict)
+        score_thre = float(dataset.params["postprocess"]["target_args"]["score_threshold"])
+        return pred_box_tensor, pred_score, gt_box_tensor, late_fusion_payload_kb(output_dict, score_thre)
+
+    pred_box_tensor, pred_score, gt_box_tensor = inference_utils_mod.inference_intermediate_fusion(
+        batch_data,
+        model,
+        dataset,
+    )
+    return pred_box_tensor, pred_score, gt_box_tensor, None
 
 
 def run_eval(
@@ -197,22 +235,29 @@ def run_eval(
                 captured.clear()
                 with torch.no_grad():
                     batch_data = train_utils.to_device(batch_data, device)
-                    pred_box_tensor, pred_score, gt_box_tensor = inference_utils.inference_intermediate_fusion(
+                    pred_box_tensor, pred_score, gt_box_tensor, direct_kb = _run_single_batch_inference(
+                        model_name,
                         batch_data,
                         model,
                         dataset,
+                        inference_utils,
                     )
 
                 for iou in (0.3, 0.5, 0.7):
                     eval_utils.caluclate_tp_fp(pred_box_tensor, pred_score, gt_box_tensor, result_stat, iou)
 
-                record_len = int(batch_data["ego"]["record_len"][0].item())
-                collaborators = max(record_len - 1, 0)
-                spatial_feat = captured.get("spatial_features")
-                if spatial_feat is not None:
-                    per_agent_feat = spatial_feat[0]
-                    comm_rate = captured.get("comm_rate", 1.0)
-                    kb_per_frame.append(tensor_payload_kb(per_agent_feat, comm_rate=comm_rate, num_collaborators=collaborators))
+                if direct_kb is not None:
+                    kb_per_frame.append(direct_kb)
+                else:
+                    record_len = int(batch_data["ego"]["record_len"][0].item())
+                    collaborators = max(record_len - 1, 0)
+                    spatial_feat = captured.get("spatial_features")
+                    if spatial_feat is not None:
+                        per_agent_feat = spatial_feat[0]
+                        comm_rate = captured.get("comm_rate", 1.0)
+                        kb_per_frame.append(
+                            tensor_payload_kb(per_agent_feat, comm_rate=comm_rate, num_collaborators=collaborators)
+                        )
 
                 if save_bev:
                     origin_lidar = batch_data["ego"].get("origin_lidar")

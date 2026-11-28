@@ -55,6 +55,23 @@ def tensor_payload_kb(
     return total_bytes / 1024.0
 
 
+def late_fusion_payload_kb(
+    output_dict: dict[str, Any],
+    score_threshold: float,
+) -> float:
+    """Compute transmitted 3D bounding-box payload in KiB/frame for late fusion."""
+    import torch
+
+    total_boxes = 0
+    for cav_id, cav_out in output_dict.items():
+        if cav_id == "ego":
+            continue
+        prob = torch.sigmoid(cav_out["psm"].permute(0, 2, 3, 1)).reshape(-1)
+        total_boxes += int((prob > score_threshold).sum().item())
+    # Each transmitted 3D box is 7 float32 coordinates + 1 float32 score = 32 bytes.
+    return (total_boxes * 32) / 1024.0
+
+
 def write_metrics_json(records: Sequence[EvalRecord], path: Path) -> Path:
     """Write evaluation records to a UTF-8 JSON file."""
     path.parent.mkdir(parents=True, exist_ok=True)

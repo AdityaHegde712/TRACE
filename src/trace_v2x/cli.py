@@ -22,8 +22,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="trace_v2x", description="TRACE V2X headless CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    eval_parser = subparsers.add_parser("eval", help="Evaluate AttFuse or Where2comm on OPV2V")
-    eval_parser.add_argument("--model", choices=["attfuse", "where2comm"], required=True)
+    eval_parser = subparsers.add_parser("eval", help="Evaluate AttFuse, Where2comm, No-Fusion, or Late-Fusion on OPV2V")
+    eval_parser.add_argument("--model", choices=["attfuse", "where2comm", "no_fusion", "late_fusion"], required=True)
     eval_parser.add_argument("--validate-dir", type=Path, default=DEFAULT_VALIDATE_DIR)
     eval_parser.add_argument("--checkpoint", type=Path, default=None)
     eval_parser.add_argument("--checkpoint-dir", type=Path, default=None)
