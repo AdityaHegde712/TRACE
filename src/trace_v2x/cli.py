@@ -34,6 +34,7 @@ def build_parser() -> argparse.ArgumentParser:
     eval_parser.add_argument("--save-bev", action="store_true")
     eval_parser.add_argument("--out-dir", type=Path, default=Path("artifacts/baseline1_smoke"))
     eval_parser.add_argument("--no-global-sort", action="store_true")
+    eval_parser.add_argument("--num-workers", type=int, default=0)
 
     ws_parser = subparsers.add_parser("warm-start", help="Warm-start Where2comm from AttFuse checkpoint")
     ws_parser.add_argument("--attfuse-ckpt", type=Path, default=DEFAULT_ATTFUSE_DIR / "latest.pth")
@@ -78,6 +79,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             save_bev=args.save_bev,
             out_dir=args.out_dir,
             global_sort=not args.no_global_sort,
+            num_workers=args.num_workers,
         )
         print(json.dumps([r.to_dict() for r in records], indent=2))
         return 0

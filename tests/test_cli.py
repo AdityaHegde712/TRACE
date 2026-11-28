@@ -140,3 +140,70 @@ def test_cli_train_dispatches_to_trainer(tmp_path: Path) -> None:
     assert kwargs["warm_start_path"] == warm_ckpt
     assert kwargs["smoke"] is True
     assert kwargs["out_dir"] == tmp_path / "ckpt"
+
+
+def test_cli_eval_dispatches_num_workers(tmp_path: Path) -> None:
+    fake_record = EvalRecord(
+        model_name="attfuse",
+        comm_thre=None,
+        ap_30=0.95,
+        ap_50=0.92,
+        ap_70=0.85,
+        avg_kb_per_frame=1000.0,
+        num_samples=2,
+        scenario=None,
+    )
+    with patch("trace_v2x.cli.run_eval", return_value=[fake_record]) as mock_eval:
+        exit_code = main(
+            [
+                "eval",
+                "--model",
+                "attfuse",
+                "--num-workers",
+                "8",
+                "--out-dir",
+                str(tmp_path),
+            ]
+        )
+
+    assert exit_code == 0
+    assert mock_eval.call_args.kwargs["num_workers"] == 8
+
+
+def test_build_dataset_and_loader_uses_build_dataloader_with_test_collate(tmp_path: Path) -> None:
+    import sys
+    from types import ModuleType
+
+    from trace_v2x.runner import _build_dataset_and_loader
+
+    fake_ds = object()
+    fake_datasets_mod = ModuleType("opencood.data_utils.datasets")
+    fake_datasets_mod.build_dataset = lambda hypes, visualize, train: fake_ds  # type: ignore[attr-defined]
+    fake_du_mod = ModuleType("opencood.data_utils")
+    fake_du_mod.datasets = fake_datasets_mod  # type: ignore[attr-defined]
+    fake_oc_mod = ModuleType("opencood")
+    fake_oc_mod.data_utils = fake_du_mod  # type: ignore[attr-defined]
+
+    with (
+        patch.dict(
+            sys.modules,
+            {
+                "opencood": fake_oc_mod,
+                "opencood.data_utils": fake_du_mod,
+                "opencood.data_utils.datasets": fake_datasets_mod,
+            },
+        ),
+        patch("trace_v2x.runner.build_dataloader", return_value="fake_loader") as mock_bd,
+    ):
+        ds, loader = _build_dataset_and_loader({}, tmp_path, visualize=False, num_workers=8)
+
+    assert ds is fake_ds
+    assert loader == "fake_loader"
+    mock_bd.assert_called_once_with(
+        fake_ds,
+        batch_size=1,
+        num_workers=8,
+        shuffle=False,
+        drop_last=False,
+        collate_fn_name="collate_batch_test",
+    )

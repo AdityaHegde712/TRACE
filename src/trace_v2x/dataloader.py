@@ -25,8 +25,12 @@ class PicklableDatasetWrapper(Dataset):
         return self._dataset[idx]
 
     def collate_batch_train(self, batch: list[Any]) -> Any:
-        """Delegate batch collation to the wrapped dataset."""
+        """Delegate training batch collation to the wrapped dataset."""
         return self._dataset.collate_batch_train(batch)
+
+    def collate_batch_test(self, batch: list[Any]) -> Any:
+        """Delegate evaluation batch collation to the wrapped dataset."""
+        return self._dataset.collate_batch_test(batch)
 
     def __getstate__(self) -> dict[str, Any]:
         # Strip unpicklable C++ spconv Point2VoxelCPU handle without mutating main process state.
@@ -63,6 +67,7 @@ def build_dataloader(
     drop_last: bool = False,
     pin_memory: bool = False,
     prefetch_factor: int = 2,
+    collate_fn_name: str = "collate_batch_train",
     dataloader_cls: Any = None,
 ) -> Any:
     """Build a DataLoader with PicklableDatasetWrapper when num_workers > 0."""
@@ -75,7 +80,7 @@ def build_dataloader(
             dataset,
             batch_size=batch_size,
             num_workers=0,
-            collate_fn=dataset.collate_batch_train,
+            collate_fn=getattr(dataset, collate_fn_name),
             shuffle=shuffle,
             pin_memory=pin_memory,
             drop_last=drop_last,
@@ -88,7 +93,7 @@ def build_dataloader(
         num_workers=num_workers,
         persistent_workers=False,
         prefetch_factor=prefetch_factor,
-        collate_fn=wrapped.collate_batch_train,
+        collate_fn=getattr(wrapped, collate_fn_name),
         shuffle=shuffle,
         pin_memory=pin_memory,
         drop_last=drop_last,

@@ -13,6 +13,7 @@ import numpy as np
 import torch
 
 from trace_v2x.bev_render import render_bev_frame
+from trace_v2x.dataloader import build_dataloader
 from trace_v2x.metrics import (
     EvalRecord,
     tensor_payload_kb,
@@ -55,20 +56,23 @@ def _to_numpy(tensor: Any) -> np.ndarray:
     return tensor.detach().cpu().numpy()
 
 
-def _build_dataset_and_loader(hypes: dict[str, Any], validate_dir: Path, visualize: bool) -> tuple[Any, Any]:
+def _build_dataset_and_loader(
+    hypes: dict[str, Any],
+    validate_dir: Path,
+    visualize: bool,
+    num_workers: int = 0,
+) -> tuple[Any, Any]:
     from opencood.data_utils.datasets import build_dataset
-    from torch.utils.data import DataLoader
 
     hypes["validate_dir"] = str(validate_dir)
     dataset = build_dataset(hypes, visualize=visualize, train=False)
-    loader = DataLoader(
+    loader = build_dataloader(
         dataset,
         batch_size=1,
-        num_workers=0,
-        collate_fn=dataset.collate_batch_test,
+        num_workers=num_workers,
         shuffle=False,
-        pin_memory=False,
         drop_last=False,
+        collate_fn_name="collate_batch_test",
     )
     return dataset, loader
 
@@ -136,6 +140,7 @@ def run_eval(
     out_dir: Path = Path("artifacts/baseline1_smoke"),
     global_sort: bool = True,
     device_name: str = "cuda",
+    num_workers: int = 0,
 ) -> list[EvalRecord]:
     """Run headless OpenCOOD evaluation and write metrics/BEV artifacts."""
     apply_opencood_shims()
@@ -180,7 +185,12 @@ def run_eval(
 
     try:
         with _scenario_validate_dir(validate_dir, scenario) as active_val_dir:
-            dataset, loader = _build_dataset_and_loader(hypes, active_val_dir, visualize=save_bev)
+            dataset, loader = _build_dataset_and_loader(
+                hypes,
+                active_val_dir,
+                visualize=save_bev,
+                num_workers=num_workers,
+            )
             for idx, batch_data in enumerate(loader):
                 if max_samples is not None and idx >= max_samples:
                     break

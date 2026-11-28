@@ -41,6 +41,9 @@ class _PicklableDummyDataset:
     def collate_batch_train(self, batch: list[dict[str, int]]) -> dict[str, list[int]]:
         return {"idxs": [item["idx"] for item in batch]}
 
+    def collate_batch_test(self, batch: list[dict[str, int]]) -> dict[str, list[int]]:
+        return {"test_idxs": [item["idx"] for item in batch]}
+
 
 def test_picklable_dataset_wrapper_roundtrip_rebuilds_preprocessor() -> None:
     ds = _PicklableDummyDataset(length=5)
@@ -135,3 +138,33 @@ def test_build_dataloader_negative_workers_raises() -> None:
     ds = _PicklableDummyDataset(length=2)
     with pytest.raises(ValueError, match="num_workers"):
         build_dataloader(ds, batch_size=1, num_workers=-1)
+
+
+def test_picklable_dataset_wrapper_delegates_collate_batch_test() -> None:
+    ds = _PicklableDummyDataset(length=3)
+    wrapper = PicklableDatasetWrapper(ds)
+    assert wrapper.collate_batch_test([{"idx": 0}, {"idx": 2}]) == {"test_idxs": [0, 2]}
+
+
+def test_build_dataloader_supports_collate_batch_test() -> None:
+    ds = _PicklableDummyDataset(length=4)
+    captured: list[dict[str, Any]] = []
+
+    def _fake_dataloader(dataset: Any, **kwargs: Any) -> dict[str, Any]:
+        captured.append({"dataset": dataset, **kwargs})
+        return captured[-1]
+
+    with patch("trace_v2x.dataloader.DataLoader", side_effect=_fake_dataloader):
+        loader = build_dataloader(
+            ds,
+            batch_size=1,
+            num_workers=8,
+            shuffle=False,
+            drop_last=False,
+            collate_fn_name="collate_batch_test",
+        )
+
+    assert isinstance(loader["dataset"], PicklableDatasetWrapper)
+    assert loader["collate_fn"] == loader["dataset"].collate_batch_test
+    assert loader["num_workers"] == 8
+    assert loader["persistent_workers"] is False
