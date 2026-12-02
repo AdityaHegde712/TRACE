@@ -15,6 +15,7 @@ from trace_v2x.demo_export import (
     boxes_to_bev_list,
     downsample_conf_heatmap,
     downsample_lidar_xy,
+    encode_camera0_jpeg_b64,
     load_pareto_metrics,
 )
 
@@ -141,3 +142,34 @@ def test_cli_export_demo_parser_defaults() -> None:
     assert args.frames_per_split == 15
     assert args.out == Path("artifacts/demo_bundle/out.json")
     assert len(OPERATING_POINTS) == 6
+
+
+def test_downsample_lidar_xy_default_cap_5000() -> None:
+    pts = np.array(
+        [[float(i % 100), float((i % 30) - 15), 0.0, 1.0] for i in range(6000)],
+        dtype=np.float32,
+    )
+    sampled = downsample_lidar_xy(pts)
+    assert len(sampled) == 5000
+
+
+def test_encode_camera0_jpeg_b64_encodes_and_handles_missing(tmp_path: Path) -> None:
+    import base64
+    from io import BytesIO
+
+    from PIL import Image
+
+    pcd_path = tmp_path / "000068.pcd"
+    pcd_path.write_text("", encoding="utf-8")
+    assert encode_camera0_jpeg_b64(pcd_path) is None
+
+    cam_path = tmp_path / "000068_camera0.png"
+    Image.new("RGB", (800, 600), color=(30, 120, 200)).save(cam_path, format="PNG")
+
+    uri = encode_camera0_jpeg_b64(pcd_path, size=(480, 270))
+    assert uri is not None
+    assert uri.startswith("data:image/jpeg;base64,")
+    raw = base64.b64decode(uri.split(",", 1)[1])
+    with Image.open(BytesIO(raw)) as img:
+        assert img.format == "JPEG"
+        assert img.size == (480, 270)

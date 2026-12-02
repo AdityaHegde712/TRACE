@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import math
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -103,7 +105,7 @@ def boxes_to_bev_list(boxes: Any) -> list[list[float]]:
 
 def downsample_lidar_xy(
     lidar_points: Any,
-    max_points: int = 2500,
+    max_points: int = 5000,
     x_range: tuple[float, float] = (-140.8, 140.8),
     y_range: tuple[float, float] = (-40.0, 40.0),
 ) -> list[list[float]]:
@@ -153,6 +155,45 @@ def downsample_conf_heatmap(
     return grid
 
 
+def encode_camera0_jpeg_b64(
+    pcd_or_frame_path: Path | str | None,
+    size: tuple[int, int] = (480, 270),
+    quality: int = 75,
+) -> str | None:
+    """Load `<timestamp>_camera0.png` next to an ego frame file and encode as JPEG data URI."""
+    if pcd_or_frame_path is None:
+        return None
+    frame_path = Path(pcd_or_frame_path)
+    cam_path = frame_path.with_name(f"{frame_path.stem}_camera0.png")
+    if not cam_path.exists():
+        return None
+    from PIL import Image
+
+    with Image.open(cam_path) as img:
+        rgb = img.convert("RGB").resize(size, Image.Resampling.BILINEAR)
+        buf = BytesIO()
+        rgb.save(buf, format="JPEG", quality=quality, optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    return f"data:image/jpeg;base64,{b64}"
+
+
+def _resolve_ego_frame_path(dataset: Any, frame_idx: int) -> Path | None:
+    """Resolve ego `.pcd`/`.yaml` path for `frame_idx` from an OpenCOOD scenario_database."""
+    scenario_db = getattr(dataset, "scenario_database", None)
+    if not scenario_db:
+        return None
+    scenario_entry = scenario_db[0]
+    for cav_data in scenario_entry.values():
+        if isinstance(cav_data, dict) and cav_data.get("ego"):
+            timestamps = [k for k in cav_data if k != "ego"]
+            if 0 <= frame_idx < len(timestamps):
+                frame_meta = cav_data[timestamps[frame_idx]]
+                if isinstance(frame_meta, dict):
+                    raw = frame_meta.get("lidar") or frame_meta.get("yaml")
+                    return Path(raw) if raw else None
+    return None
+
+
 def _resolve_scenario_name(split_dir: Path, requested: str | None) -> str:
     if requested:
         candidate = split_dir / requested
@@ -173,7 +214,8 @@ def _run_spec_on_scenario(
     where2comm_ckpt: Path,
     where2comm_config: Path,
     device_name: str,
-) -> tuple[list[list[list[float]]], list[list[list[float]]], list[dict[str, Any]]]:
+    collect_camera0: bool = False,
+) -> tuple[list[list[list[float]]], list[list[list[float]]], list[dict[str, Any]], list[str | None]]:
     import torch
 
     from trace_v2x.runner import (
@@ -225,6 +267,7 @@ def _run_spec_on_scenario(
     lidar_frames: list[list[list[float]]] = []
     gt_frames: list[list[list[float]]] = []
     pred_frames: list[dict[str, Any]] = []
+    camera0_frames: list[str | None] = []
 
     try:
         with _scenario_validate_dir(split_dir, scenario_id) as active_val_dir:
@@ -265,6 +308,9 @@ def _run_spec_on_scenario(
                 lidar_np = _to_numpy(origin_lidar[0]) if origin_lidar is not None else np.zeros((0, 4), dtype=np.float32)
                 lidar_frames.append(downsample_lidar_xy(lidar_np))
                 gt_frames.append(boxes_to_bev_list(_to_numpy(gt_box_tensor)))
+                camera0_frames.append(
+                    encode_camera0_jpeg_b64(_resolve_ego_frame_path(dataset, idx)) if collect_camera0 else None
+                )
 
                 pred_entry: dict[str, Any] = {
                     "boxes": boxes_to_bev_list(_to_numpy(pred_box_tensor)),
@@ -277,7 +323,7 @@ def _run_spec_on_scenario(
         for handle in hook_handles:
             handle.remove()
 
-    return lidar_frames, gt_frames, pred_frames
+    return lidar_frames, gt_frames, pred_frames, camera0_frames
 
 
 def export_demo_bundle(
@@ -304,8 +350,8 @@ def export_demo_bundle(
     scenarios_payload: dict[str, Any] = {}
     for split, (split_dir, scenario_id) in split_configs.items():
         frames_data: list[dict[str, Any]] = []
-        for spec in OPERATING_POINTS:
-            lidar_frames, gt_frames, pred_frames = _run_spec_on_scenario(
+        for spec_idx, spec in enumerate(OPERATING_POINTS):
+            lidar_frames, gt_frames, pred_frames, camera0_frames = _run_spec_on_scenario(
                 spec=spec,
                 split_dir=split_dir,
                 scenario_id=scenario_id,
@@ -313,6 +359,7 @@ def export_demo_bundle(
                 where2comm_ckpt=where2comm_ckpt,
                 where2comm_config=where2comm_config,
                 device_name=device_name,
+                collect_camera0=(spec_idx == 0),
             )
             if not frames_data:
                 frames_data = [
@@ -320,6 +367,7 @@ def export_demo_bundle(
                         "frame_idx": idx,
                         "lidar_xy": lidar_frames[idx],
                         "gt_boxes": gt_frames[idx],
+                        "camera0_b64": camera0_frames[idx],
                         "predictions": {},
                     }
                     for idx in range(len(pred_frames))
@@ -345,5 +393,5 @@ def export_demo_bundle(
     }
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(bundle) + "\n", encoding="utf-8")
+    out_path.write_text(json.dumps(bundle, separators=(",", ":")) + "\n", encoding="utf-8")
     return out_path
