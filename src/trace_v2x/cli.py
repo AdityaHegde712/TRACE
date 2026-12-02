@@ -7,6 +7,13 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 
+from trace_v2x.demo_export import (
+    CULVER_CITY_TEST_DIR,
+    DEFAULT_TOWNS_TEST_DIR,
+    DEFAULT_WHERE2COMM_CFG,
+    DEFAULT_WHERE2COMM_CKPT,
+    export_demo_bundle,
+)
 from trace_v2x.runner import (
     DEFAULT_ATTFUSE_DIR,
     DEFAULT_VALIDATE_DIR,
@@ -57,6 +64,16 @@ def build_parser() -> argparse.ArgumentParser:
     train_parser.add_argument("--max-val-batches", type=int, default=None)
     train_parser.add_argument("--num-workers", type=int, default=4)
     train_parser.add_argument("--out-dir", type=Path, default=Path("artifacts/where2comm_train"))
+
+    demo_parser = subparsers.add_parser("export-demo", help="Export OPV2V BEV frames and Pareto metrics for demo UI")
+    demo_parser.add_argument("--frames-per-split", type=int, default=20)
+    demo_parser.add_argument("--out", type=Path, default=Path("artifacts/demo_bundle/demo_data.json"))
+    demo_parser.add_argument("--default-towns-dir", type=Path, default=DEFAULT_TOWNS_TEST_DIR)
+    demo_parser.add_argument("--culver-city-dir", type=Path, default=CULVER_CITY_TEST_DIR)
+    demo_parser.add_argument("--default-scenario", type=str, default=None)
+    demo_parser.add_argument("--culver-scenario", type=str, default=None)
+    demo_parser.add_argument("--where2comm-ckpt", type=Path, default=DEFAULT_WHERE2COMM_CKPT)
+    demo_parser.add_argument("--where2comm-config", type=Path, default=DEFAULT_WHERE2COMM_CFG)
 
     return parser
 
@@ -112,6 +129,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             num_workers=args.num_workers,
         )
         print(json.dumps(summary.to_dict(), indent=2))
+        return 0
+
+    if args.command == "export-demo":
+        out_path = export_demo_bundle(
+            out_path=args.out,
+            frames_per_split=args.frames_per_split,
+            default_towns_dir=args.default_towns_dir,
+            culver_city_dir=args.culver_city_dir,
+            default_scenario=args.default_scenario,
+            culver_scenario=args.culver_scenario,
+            where2comm_ckpt=args.where2comm_ckpt,
+            where2comm_config=args.where2comm_config,
+        )
+        print(json.dumps({"out": str(out_path)}, indent=2))
         return 0
 
     return 1
