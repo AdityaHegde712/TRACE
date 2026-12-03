@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRACE · Collaborative Perception Inspector</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #121212; --panel: #1a1a1a; --line: #343434;
+    --muted: #aaa; --cyan: #72daf1; --green: #99e38a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #e0e0e0; background: var(--page); font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 1500px; margin: auto; padding: 25px 32px 28px; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(25px, 3vw, 37px); line-height: 1.15; letter-spacing: -.045em; }
+  h2 { font-size: 18px; }
+  h3 { font-size: 14px; }
+  .eyebrow { color: var(--cyan); text-transform: uppercase; letter-spacing: .16em; font-size: 11px; font-weight: 750; margin-bottom: 5px; }
+  .subtitle { color: var(--muted); margin-top: 7px; }
+  .masthead, .toolbar, .panel-head, .controls, .legend, .transport {
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+  }
+  .masthead, .toolbar, .panel-head { justify-content: space-between; }
+  .masthead { align-items: flex-start; margin-bottom: 18px; }
+  .toolbar, .transport, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .toolbar { padding: 9px 12px; margin-bottom: 14px; }
+  .control-set { display: inline-flex; gap: 3px; padding: 3px; background: #111; border: 1px solid var(--line); border-radius: 6px; }
+  button, .file-button { font: inherit; cursor: pointer; border: 0; border-radius: 4px; padding: 4px 8px; color: #ddd; background: #262626; }
+  .control-set button { background: transparent; }
+  button[aria-pressed="true"] { background: #20343a; color: #b6f0fd; }
+  button:disabled, input:disabled { opacity: .55; cursor: default; }
+  :focus-visible, .file-picker:focus-within { outline: 2px solid var(--cyan); outline-offset: 3px; }
+  input { accent-color: var(--cyan); }
+  .file-picker { position: relative; display: inline-flex; border-radius: 4px; }
+  .file-picker input { opacity: 0; position: absolute; width: 100%; height: 100%; inset: 0; cursor: pointer; }
+  .legend, .small, .file-button { font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 11px; height: 8px; border: 1px solid; }
+  .legend .gt { color: var(--green); }
+  .legend .prediction { color: var(--cyan); border-style: dashed; }
+  .legend .point { width: 5px; height: 5px; border-radius: 50%; background: #777; }
+  .legend .confidence { color: #f3ab48; }
+  .status { margin: -5px 0 12px; color: #f0cb8c; }
+  .status:empty { display: none; }
+  .bev-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .panel { min-width: 0; overflow: hidden; }
+  .panel-head { padding: 10px 12px; }
+  canvas { display: block; width: 100%; height: 278px; background: #101315; }
+  .transport { margin: 10px 0 13px; padding: 6px 10px; }
+  .transport input { min-width: 80px; flex: 1; }
+  .summary { display: grid; grid-template-columns: 1.65fr 1fr; gap: 12px; }
+  .summary .panel { padding: 12px 14px 9px; }
+  .summary .small { margin-top: 3px; }
+  .chart-key i { width: 7px; height: 7px; background: var(--marker); border-radius: 50%; }
+  #chart { display: block; width: 100%; height: 166px; }
+  #chart text { fill: #b8b8b8; font: 12px system-ui, sans-serif; }
+  #chart [role="button"] { cursor: pointer; }
+  #chart [aria-pressed="true"] .dot, #chart [role="button"]:focus-visible .dot { stroke: #fff; stroke-width: 2; }
+  .metric { color: var(--cyan); font-size: 30px; line-height: 1.15; font-weight: 750; margin: 8px 0 2px; letter-spacing: -.03em; }
+  .note { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 7px; overflow-wrap: anywhere; }
+  @media (max-width: 1030px) { main { padding-inline: 16px; } canvas { height: 230px; } }
+  @media (max-width: 735px) { .bev-grid, .summary { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <header class="masthead">
+    <div>
+      <p class="eyebrow">TRACE / CONCEPT DEMO</p>
+      <h1>Collaborative Perception Inspector</h1>
+      <p class="subtitle">Compare what vehicles detect from above and how much data they exchange.</p>
+    </div>
+    <label class="file-picker"><span class="file-button">Open demo data</span><input id="data-file" type="file" accept=".json,application/json"></label>
+  </header>
+  <section class="toolbar" aria-label="Inspector controls">
+    <div class="controls">
+      <span class="small">Dataset split</span>
+      <div class="control-set" role="group" aria-label="Dataset split">
+        <button data-split="default_towns" aria-pressed="true" disabled>Default Towns</button>
+        <button data-split="culver_city" aria-pressed="false" disabled>Culver City</button>
+      </div>
+      <span class="small">Where2comm threshold</span>
+      <div class="control-set" role="group" aria-label="Where2comm threshold">
+        <button data-threshold="0.01" aria-pressed="false" disabled>0.01</button>
+        <button data-threshold="0.05" aria-pressed="true" disabled>0.05</button>
+        <button data-threshold="0.10" aria-pressed="false" disabled>0.10</button>
+      </div>
+      <label class="small"><input id="heatmap" type="checkbox" checked disabled> Confidence heatmap</label>
+    </div>
+    <div class="legend" aria-label="Bird’s-eye view legend">
+      <span><i class="swatch gt"></i> Ground truth</span>
+      <span><i class="swatch prediction"></i> Prediction</span>
+      <span><i class="point"></i> LiDAR</span>
+      <span><i class="swatch confidence"></i> Confidence</span>
+    </div>
+  </section>
+  <p id="status" class="status small" role="status"></p>
+  <section class="bev-grid" aria-label="Bird’s-eye view comparisons">
+    <article class="panel">
+      <div class="panel-head"><h3>No-Fusion</h3><span class="small">Ego vehicle only</span></div>
+      <canvas id="no-fusion-view" role="img" aria-label="No-Fusion bird’s-eye view"></canvas>
+    </article>
+    <article class="panel">
+      <div class="panel-head"><h3>AttFuse</h3><span class="small">Shared features</span></div>
+      <canvas id="attfuse-view" role="img" aria-label="AttFuse bird’s-eye view"></canvas>
+    </article>
+    <article class="panel">
+      <div class="panel-head"><h3 id="where2comm-title">Where2comm · 0.05</h3><span class="small">Selective feature sharing</span></div>
+      <canvas id="where2comm-view" role="img" aria-label="Where2comm bird’s-eye view"></canvas>
+    </article>
+  </section>
+  <section class="transport" aria-label="Frame playback">
+    <button id="play" type="button" disabled>Play</button>
+    <label class="small" for="frame">Frame</label>
+    <input id="frame" type="range" min="0" max="0" value="0" disabled>
+    <span class="small" id="frame-index" data-testid="frame-index">00 / 00</span>
+  </section>
+  <section class="summary" aria-label="Accuracy and bandwidth">
+    <article class="panel">
+      <h2>Accuracy vs. bandwidth</h2>
+      <p class="small">Split averages · AP at 0.7 IoU · Bandwidth on log(1 + KB/frame) scale</p>
+      <svg id="chart" data-testid="pareto-chart" viewBox="0 0 640 166" role="group" aria-label="Accuracy and bandwidth chart"></svg>
+      <div id="chart-key" class="legend chart-key" aria-label="Chart legend"></div>
+    </article>
+    <article class="panel">
+      <h2>Selected operating point</h2>
+      <p class="small" id="selected-label">Where2comm · threshold 0.05</p>
+      <p class="metric" id="frame-payload" data-testid="frame-payload">–</p>
+      <p class="small">Payload for the current frame</p>
+      <p class="note"><span id="selected-ap" data-testid="selected-ap">–</span> AP at 0.7 IoU · split average</p>
+      <p class="small">Scenario <span id="scenario" data-testid="scenario">–</span></p>
+    </article>
+  </section>
+</main>
+<script type="application/json" id="demo-data"></script>
+<script>
+"use strict";
+
+const byId = id => document.getElementById(id);
+const FRAME_MS = 700;
+const X_LIMIT = 140.8;
+const Y_LIMIT = 40;
+const SPLITS = ["default_towns", "culver_city"];
+const MODELS = new Map([
+  ["no_fusion", ["No-Fusion", "#c7ced3"]],
+  ["late_fusion", ["Late-Fusion", "#e1b981"]],
+  ["attfuse", ["AttFuse", "#cfaeff"]],
+  ["where2comm_0.01", ["Where2comm 0.01", "#9cd8f4"]],
+  ["where2comm_0.05", ["Where2comm 0.05", "#5ee5c4"]],
+  ["where2comm_0.10", ["Where2comm 0.10", "#78a6fe"]],
+]);
+const state = { data: null, split: SPLITS[0], threshold: "0.05", frame: 0, timer: null };
+const svg = byId("chart");
+const range = byId("frame");
+const play = byId("play");
+const overlay = byId("heatmap");
+const splitButtons = [...document.querySelectorAll("[data-split]")];
+const thresholdButtons = [...document.querySelectorAll("[data-threshold]")];
+const canvases = ["no-fusion-view", "attfuse-view", "where2comm-view"].map(byId);
+const kb = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
+const ap = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 2 });
+const activeKey = () => "where2comm_" + state.threshold;
+const activeScene = () => state.data.scenarios[state.split];
+const rowKey = row => row.model === "where2comm" && Number.isFinite(row.comm_thre)
+  ? "where2comm_" + row.comm_thre.toFixed(2) : row.model;
+
+function validateBundle(data) {
+  if (!Array.isArray(data?.pareto_metrics)) throw new Error("Missing pareto_metrics.");
+  for (const split of SPLITS) {
+    const frames = data.scenarios?.[split]?.frames;
+    const rows = data.pareto_metrics.filter(row => row?.split === split);
+    const keys = new Set(rows.map(rowKey));
+    if (!Array.isArray(frames) || frames.length === 0) throw new Error("No frames for " + split + ".");
+    if (rows.length !== MODELS.size || [...MODELS.keys()].some(key => !keys.has(key))) {
+      throw new Error("Expected six operating points for " + split + ".");
+    }
+    if (rows.some(row => !Number.isFinite(row.ap_70) || row.ap_70 < 0 || row.ap_70 > 1
+      || !Number.isFinite(row.avg_kb_per_frame) || row.avg_kb_per_frame < 0)) {
+      throw new Error("Invalid accuracy or bandwidth in " + split + ".");
+    }
+    for (const [index, frame] of frames.entries()) {
+      if (!Array.isArray(frame?.lidar_xy) || !Array.isArray(frame.gt_boxes)
+        || [...MODELS.keys()].some(key => {
+          const prediction = frame.predictions?.[key];
+          return !Array.isArray(prediction?.boxes) || !Number.isFinite(prediction.kb_per_frame)
+            || prediction.kb_per_frame < 0;
+        })) {
+        throw new Error("Incomplete frame " + index + " in " + split + ".");
+      }
+    }
+  }
+}
+
+function selectBundle(data) {
+  validateBundle(data);
+  state.data = data;
+  for (const control of [...splitButtons, ...thresholdButtons, overlay]) control.disabled = false;
+  byId("status").textContent = "";
+  selectSplit(state.split);
+}
+
+function selectSplit(split) {
+  stopPlayback();
+  state.split = split;
+  state.frame = 0;
+  const scene = activeScene();
+  range.max = scene.frames.length - 1;
+  range.disabled = play.disabled = scene.frames.length < 2;
+  byId("scenario").textContent = scene.scenario_id ?? split;
+  for (const button of splitButtons) button.setAttribute("aria-pressed", button.dataset.split === split);
+  drawChart();
+  selectThreshold(state.threshold);
+}
+
+function selectThreshold(threshold) {
+  state.threshold = threshold;
+  for (const button of thresholdButtons) {
+    button.setAttribute("aria-pressed", button.dataset.threshold === threshold);
+  }
+  for (const point of svg.querySelectorAll("[data-key]")) {
+    point.setAttribute("aria-pressed", point.dataset.key === activeKey());
+  }
+  byId("where2comm-title").textContent = "Where2comm · " + threshold;
+  byId("selected-label").textContent = "Where2comm · threshold " + threshold;
+  const row = state.data.pareto_metrics.find(row => row.split === state.split && rowKey(row) === activeKey());
+  byId("selected-ap").textContent = ap.format(row.ap_70);
+  renderFrame();
+}
+
+function renderFrame() {
+  if (!state.data) return;
+  const { frames } = activeScene();
+  const frame = frames[state.frame];
+  range.value = state.frame;
+  const digits = Math.max(2, String(frames.length).length);
+  const padded = value => String(value).padStart(digits, "0");
+  byId("frame-index").textContent = padded(state.frame + 1) + " / " + padded(frames.length);
+  const prediction = frame.predictions[activeKey()];
+  byId("frame-payload").textContent = kb.format(prediction.kb_per_frame) + " KB/frame";
+  drawView(canvases[0], frame, frame.predictions.no_fusion);
+  drawView(canvases[1], frame, frame.predictions.attfuse);
+  drawView(canvases[2], frame, prediction, overlay.checked);
+}
+
+function drawView(canvas, frame, prediction, showHeatmap = false) {
+  const { width, height } = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+  const scale = Math.min((width - 24) / (2 * X_LIMIT), (height - 24) / (2 * Y_LIMIT));
+  if (scale <= 0) return;
+  const xAt = x => width / 2 + x * scale;
+  const yAt = y => height / 2 - y * scale;
+  const left = xAt(-X_LIMIT), top = yAt(Y_LIMIT);
+  const plotWidth = X_LIMIT * scale * 2, plotHeight = Y_LIMIT * scale * 2;
+  ctx.strokeStyle = "#394144";
+  ctx.strokeRect(left, top, plotWidth, plotHeight);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left, top, plotWidth, plotHeight);
+  ctx.clip();
+  ctx.strokeStyle = "#252a2e";
+  ctx.beginPath();
+  for (let x = -140; x <= 140; x += 20) {
+    ctx.moveTo(xAt(x), top);
+    ctx.lineTo(xAt(x), top + plotHeight);
+  }
+  for (let y = -40; y <= 40; y += 20) {
+    ctx.moveTo(left, yAt(y));
+    ctx.lineTo(left + plotWidth, yAt(y));
+  }
+  ctx.stroke();
+  const grid = prediction.conf_heatmap;
+  if (showHeatmap && Array.isArray(grid) && grid[0]?.length) {
+    const cellWidth = plotWidth / grid[0].length, cellHeight = plotHeight / grid.length;
+    grid.forEach((row, r) => row.forEach((value, c) => {
+      if (value <= 0) return;
+      ctx.fillStyle = "rgba(243, 171, 72, " + value * 0.62 + ")";
+      // Feature-map rows increase with world Y, opposite the canvas Y direction.
+      ctx.fillRect(left + c * cellWidth, top + (grid.length - 1 - r) * cellHeight, cellWidth, cellHeight);
+    }));
+  }
+  ctx.fillStyle = "#767e83";
+  for (const [x, y] of frame.lidar_xy) ctx.fillRect(xAt(x), yAt(y), 1.3, 1.3);
+  function drawBoxes(boxes, color, dash) {
+    ctx.strokeStyle = color;
+    ctx.setLineDash(dash);
+    for (const [x, y, dx, dy, yaw] of boxes) {
+      ctx.save();
+      ctx.translate(xAt(x), yAt(y));
+      ctx.rotate(-yaw);
+      ctx.strokeRect(-dx * scale / 2, -dy * scale / 2, dx * scale, dy * scale);
+      ctx.restore();
+    }
+  }
+  drawBoxes(frame.gt_boxes, "#99e38a", []);
+  drawBoxes(prediction.boxes, "#72daf1", [3, 2]);
+  ctx.fillStyle = "#eee";
+  ctx.beginPath();
+  ctx.moveTo(xAt(0) + 5, yAt(0));
+  ctx.lineTo(xAt(0) - 3, yAt(0) - 4);
+  ctx.lineTo(xAt(0) - 3, yAt(0) + 4);
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = "#aeb5b9";
+  ctx.font = "11px system-ui";
+  ctx.fillText("Ego at origin · grid 20 m", left, top + plotHeight + 12);
+}
+
+function svgNode(name, attributes, label = "") {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  if (label) node.textContent = label;
+  return node;
+}
+
+function drawChart() {
+  const rows = state.data.pareto_metrics.filter(row => row.split === state.split);
+  const maxKB = Math.max(1, ...rows.map(row => row.avg_kb_per_frame));
+  const tickMax = 10 ** Math.ceil(Math.log10(maxKB));
+  const left = 51, right = 608, bottom = 132, top = 14;
+  const xAt = value => left + Math.log1p(value) / Math.log1p(tickMax) * (right - left);
+  const yAt = value => bottom - value * (bottom - top);
+  const nodes = [];
+  for (const value of [0, 0.25, 0.5, 0.75, 1]) {
+    const y = yAt(value);
+    nodes.push(svgNode("path", { d: "M" + left + " " + y + "H" + right, stroke: "#393939" }));
+    nodes.push(svgNode("text", { x: left - 8, y: y + 4, "text-anchor": "end" }, value * 100 + "%"));
+  }
+  const ticks = [0, 1];
+  for (let value = 10; value <= tickMax; value *= 10) ticks.push(value);
+  for (const value of ticks) {
+    nodes.push(svgNode("text", { x: xAt(value), y: bottom + 18, "text-anchor": "middle" }, kb.format(value)));
+  }
+  const ordered = [...rows].sort((a, b) => a.avg_kb_per_frame - b.avg_kb_per_frame || b.ap_70 - a.ap_70);
+  let bestAP = -1;
+  const frontier = ordered.filter(row => {
+    if (row.ap_70 <= bestAP) return false;
+    bestAP = row.ap_70;
+    return true;
+  });
+  nodes.push(svgNode("polyline", {
+    points: frontier.map(row => xAt(row.avg_kb_per_frame) + "," + yAt(row.ap_70)).join(" "),
+    fill: "none", stroke: "#667479", "stroke-dasharray": "4 4",
+  }));
+  for (const row of rows) {
+    const key = rowKey(row);
+    const threshold = key.startsWith("where2comm_") ? key.split("_")[1] : null;
+    const [name, color] = MODELS.get(key);
+    const label = name + " · " + ap.format(row.ap_70) + " · " + kb.format(row.avg_kb_per_frame) + " KB/frame";
+    const point = svgNode("g", {
+      transform: "translate(" + xAt(row.avg_kb_per_frame) + " " + yAt(row.ap_70) + ")",
+      role: threshold ? "button" : "img", "aria-label": label,
+    });
+    point.append(svgNode("title", {}, label));
+    if (threshold) {
+      point.dataset.key = key;
+      point.setAttribute("tabindex", "0");
+      point.append(svgNode("circle", { r: 12, fill: "transparent" }));
+      point.addEventListener("click", () => selectThreshold(threshold));
+      point.addEventListener("keydown", event => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        selectThreshold(threshold);
+      });
+    }
+    point.append(svgNode("circle", { r: 5, class: "dot", fill: color }));
+    nodes.push(point);
+  }
+  svg.replaceChildren(...nodes);
+}
+
+for (const [name, color] of MODELS.values()) {
+  const entry = document.createElement("span");
+  const swatch = document.createElement("i");
+  swatch.style.setProperty("--marker", color);
+  entry.append(swatch, name);
+  byId("chart-key").append(entry);
+}
+
+function stopPlayback() {
+  if (state.timer !== null) window.clearInterval(state.timer);
+  state.timer = null;
+  play.textContent = "Play";
+}
+
+play.addEventListener("click", () => {
+  if (state.timer !== null) return stopPlayback();
+  play.textContent = "Pause";
+  state.timer = window.setInterval(() => {
+    state.frame = (state.frame + 1) % activeScene().frames.length;
+    renderFrame();
+  }, FRAME_MS);
+});
+range.addEventListener("input", () => {
+  state.frame = Number(range.value);
+  renderFrame();
+});
+overlay.addEventListener("change", renderFrame);
+for (const button of splitButtons) button.addEventListener("click", () => selectSplit(button.dataset.split));
+for (const button of thresholdButtons) {
+  button.addEventListener("click", () => selectThreshold(button.dataset.threshold));
+}
+const resizeObserver = new ResizeObserver(renderFrame);
+for (const canvas of canvases) resizeObserver.observe(canvas);
+
+let loadGeneration = 0;
+const reportError = error => { byId("status").textContent = "Could not load demo data. " + error.message; };
+byId("data-file").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const generation = ++loadGeneration;
+  try {
+    const data = JSON.parse(await file.text());
+    if (generation === loadGeneration) selectBundle(data);
+  } catch (error) {
+    if (generation === loadGeneration) reportError(error);
+  } finally {
+    event.target.value = "";
+  }
+});
+
+async function loadInitialData() {
+  const generation = ++loadGeneration;
+  const embedded = byId("demo-data").textContent.trim();
+  try {
+    if (embedded) return selectBundle(JSON.parse(embedded));
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      const response = await fetch("./demo_data.json");
+      if (response.ok) {
+        const data = await response.json();
+        if (generation === loadGeneration) selectBundle(data);
+        return;
+      }
+    }
+    if (generation === loadGeneration) byId("status").textContent = "Choose a demo_data.json export to begin.";
+  } catch (error) {
+    if (generation === loadGeneration) reportError(error);
+  }
+}
+
+loadInitialData();
+</script>
+</body>
+</html>
