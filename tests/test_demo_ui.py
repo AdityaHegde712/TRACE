@@ -1,5 +1,6 @@
 """CPU-only Chromium checks for the standalone Track B inspector."""
 
+import json
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -134,4 +135,69 @@ def test_invalid_data_displays_actionable_status(page: Page, tmp_path: Path) -> 
     errors = _open_bundle(page, tmp_path, data='{"scenarios":{}}')
     expect(page.get_by_role("status")).to_contain_text("Could not load demo data")
     expect(page.get_by_label("Open demo data")).to_be_enabled()
+    assert errors == []
+
+
+def test_front_camera_follows_scrubber_and_clears_on_missing_image(
+    page: Page, tmp_path: Path
+) -> None:
+    sample = json.loads(SAMPLE.read_text(encoding="utf-8"))
+    assert all(
+        frame["camera0_b64"] is None
+        for scenario in sample["scenarios"].values()
+        for frame in scenario["frames"]
+    )
+    images = page.evaluate(
+        """() => ["#069", "#960"].map(color => {
+            const canvas = document.createElement("canvas");
+            canvas.width = 480;
+            canvas.height = 270;
+            const context = canvas.getContext("2d");
+            context.fillStyle = color;
+            context.fillRect(0, 0, 480, 270);
+            return canvas.toDataURL("image/jpeg");
+        })"""
+    )
+    for frame, image in zip(sample["scenarios"]["default_towns"]["frames"], images, strict=True):
+        frame["camera0_b64"] = image
+    errors = _open_bundle(page, tmp_path, data=json.dumps(sample))
+    image = page.get_by_alt_text("Ego front-camera view", exact=True)
+    fallback = page.get_by_text("No front-camera image for this frame.")
+    expect(image).to_be_visible()
+    assert image.get_attribute("src") == images[0]
+    page.wait_for_function("() => document.getElementById('front-camera').naturalWidth === 480")
+    page.get_by_role("slider", name="Frame").press("End")
+    expect(image).to_have_attribute("src", images[1])
+    expect(fallback).to_be_hidden()
+    page.get_by_role("button", name="Culver City").click()
+    expect(image).to_be_hidden()
+    assert image.get_attribute("src") is None
+    expect(fallback).to_be_visible()
+    assert errors == []
+
+
+def test_each_birds_eye_canvas_draws_concentric_range_rings(
+    page: Page, tmp_path: Path
+) -> None:
+    page.add_init_script(
+        """(() => {
+            window.ringObservations = {};
+            const original = CanvasRenderingContext2D.prototype.arc;
+            CanvasRenderingContext2D.prototype.arc = function (...args) {
+                if (!this.canvas.id) return original.apply(this, args);
+                const records = window.ringObservations[this.canvas.id] ||= [];
+                records.push(args.slice(0, 3));
+                return original.apply(this, args);
+            };
+        })()"""
+    )
+    errors = _open_bundle(page, tmp_path, data=SAMPLE.read_text(encoding="utf-8"))
+    for name in ("No-Fusion", "AttFuse", "Where2comm"):
+        canvas = page.get_by_role("img", name=f"{name} bird’s-eye view")
+        rings = page.evaluate(
+            "(id) => window.ringObservations[id] || []", canvas.get_attribute("id")
+        )
+        assert len({tuple(ring[:2]) for ring in rings}) == 1, f"{name}: no shared ego center"
+        radii = {radius for _, _, radius in rings}
+        assert len(radii) >= 3 and min(radii) > 0, f"{name}: missing range rings"
     assert errors == []

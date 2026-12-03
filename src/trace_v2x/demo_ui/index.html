@@ -53,6 +53,11 @@
   .summary { display: grid; grid-template-columns: 1.65fr 1fr; gap: 12px; }
   .summary .panel { padding: 12px 14px 9px; }
   .summary .small { margin-top: 3px; }
+  .frame-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px; }
+  .camera-frame { margin-top: 8px; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+  .camera-frame img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; background: #101315; }
+  .camera-frame img[hidden], .camera-frame p[hidden] { display: none; }
+  .camera-frame p { display: grid; place-items: center; min-height: 72px; aspect-ratio: 16 / 9; margin: 0; padding: 8px; text-align: center; background: #101315; }
   .chart-key i { width: 7px; height: 7px; background: var(--marker); border-radius: 50%; }
   #chart { display: block; width: 100%; height: 166px; }
   #chart text { fill: #b8b8b8; font: 12px system-ui, sans-serif; }
@@ -60,7 +65,7 @@
   #chart [aria-pressed="true"] .dot, #chart [role="button"]:focus-visible .dot { stroke: #fff; stroke-width: 2; }
   .metric { color: var(--cyan); font-size: 30px; line-height: 1.15; font-weight: 750; margin: 8px 0 2px; letter-spacing: -.03em; }
   .note { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 7px; overflow-wrap: anywhere; }
-  @media (max-width: 1030px) { main { padding-inline: 16px; } canvas { height: 230px; } }
+  @media (max-width: 1030px) { main { padding-inline: 16px; } canvas { height: 230px; } .frame-detail { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 735px) { .bev-grid, .summary { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
@@ -124,13 +129,22 @@
       <svg id="chart" data-testid="pareto-chart" viewBox="0 0 640 166" role="group" aria-label="Accuracy and bandwidth chart"></svg>
       <div id="chart-key" class="legend chart-key" aria-label="Chart legend"></div>
     </article>
-    <article class="panel">
-      <h2>Selected operating point</h2>
-      <p class="small" id="selected-label">Where2comm · threshold 0.05</p>
-      <p class="metric" id="frame-payload" data-testid="frame-payload">–</p>
-      <p class="small">Payload for the current frame</p>
-      <p class="note"><span id="selected-ap" data-testid="selected-ap">–</span> AP at 0.7 IoU · split average</p>
-      <p class="small">Scenario <span id="scenario" data-testid="scenario">–</span></p>
+    <article class="panel frame-detail">
+      <div>
+        <h2>Selected operating point</h2>
+        <p class="small" id="selected-label">Where2comm · threshold 0.05</p>
+        <p class="metric" id="frame-payload" data-testid="frame-payload">–</p>
+        <p class="small">Payload for the current frame</p>
+        <p class="note"><span id="selected-ap" data-testid="selected-ap">–</span> AP at 0.7 IoU · split average</p>
+        <p class="small">Scenario <span id="scenario" data-testid="scenario">–</span></p>
+      </div>
+      <section aria-labelledby="camera-title">
+        <h2 id="camera-title">Ego front camera</h2>
+        <div class="camera-frame">
+          <img id="front-camera" alt="Ego front-camera view" width="480" height="270" hidden>
+          <p id="camera-fallback" class="small">No front-camera image for this frame.</p>
+        </div>
+      </section>
     </article>
   </section>
 </main>
@@ -142,6 +156,8 @@ const byId = id => document.getElementById(id);
 const FRAME_MS = 700;
 const X_LIMIT = 140.8;
 const Y_LIMIT = 40;
+const RANGE_RINGS_M = [20, 40, 60, 80, 100, 120];
+const JPEG_URI_PREFIX = "data:image/jpeg;base64,";
 const SPLITS = ["default_towns", "culver_city"];
 const MODELS = new Map([
   ["no_fusion", ["No-Fusion", "#c7ced3"]],
@@ -156,6 +172,8 @@ const svg = byId("chart");
 const range = byId("frame");
 const play = byId("play");
 const overlay = byId("heatmap");
+const camera = byId("front-camera");
+const cameraFallback = byId("camera-fallback");
 const splitButtons = [...document.querySelectorAll("[data-split]")];
 const thresholdButtons = [...document.querySelectorAll("[data-threshold]")];
 const canvases = ["no-fusion-view", "attfuse-view", "where2comm-view"].map(byId);
@@ -239,10 +257,25 @@ function renderFrame() {
   byId("frame-index").textContent = padded(state.frame + 1) + " / " + padded(frames.length);
   const prediction = frame.predictions[activeKey()];
   byId("frame-payload").textContent = kb.format(prediction.kb_per_frame) + " KB/frame";
+  syncCamera(frame.camera0_b64);
   drawView(canvases[0], frame, frame.predictions.no_fusion);
   drawView(canvases[1], frame, frame.predictions.attfuse);
   drawView(canvases[2], frame, prediction, overlay.checked);
 }
+
+function syncCamera(value) {
+  const hasImage = typeof value === "string" && value.startsWith(JPEG_URI_PREFIX)
+    && value.length > JPEG_URI_PREFIX.length;
+  camera.hidden = !hasImage;
+  cameraFallback.hidden = hasImage;
+  if (!hasImage) {
+    camera.removeAttribute("src");
+  } else if (camera.getAttribute("src") !== value) {
+    camera.src = value;
+  }
+}
+
+camera.addEventListener("error", () => syncCamera(null));
 
 function drawView(canvas, frame, prediction, showHeatmap = false) {
   const { width, height } = canvas.getBoundingClientRect();
@@ -265,13 +298,10 @@ function drawView(canvas, frame, prediction, showHeatmap = false) {
   ctx.clip();
   ctx.strokeStyle = "#252a2e";
   ctx.beginPath();
-  for (let x = -140; x <= 140; x += 20) {
-    ctx.moveTo(xAt(x), top);
-    ctx.lineTo(xAt(x), top + plotHeight);
-  }
-  for (let y = -40; y <= 40; y += 20) {
-    ctx.moveTo(left, yAt(y));
-    ctx.lineTo(left + plotWidth, yAt(y));
+  for (const distance of RANGE_RINGS_M) {
+    const radius = distance * scale;
+    ctx.moveTo(xAt(0) + radius, yAt(0));
+    ctx.arc(xAt(0), yAt(0), radius, 0, 2 * Math.PI);
   }
   ctx.stroke();
   const grid = prediction.conf_heatmap;
@@ -308,7 +338,7 @@ function drawView(canvas, frame, prediction, showHeatmap = false) {
   ctx.restore();
   ctx.fillStyle = "#aeb5b9";
   ctx.font = "11px system-ui";
-  ctx.fillText("Ego at origin · grid 20 m", left, top + plotHeight + 12);
+  ctx.fillText("Ego at origin · range rings every 20 m", left, top + plotHeight + 12);
 }
 
 function svgNode(name, attributes, label = "") {
