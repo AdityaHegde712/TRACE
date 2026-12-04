@@ -261,3 +261,22 @@ def test_layout_v2_pareto_y_axis_50_to_85_percent(page: Page, demo: list[str]) -
     for excluded in ("0%", "25%", "100%"):
         assert excluded not in labels
     assert demo == []
+
+
+def test_layout_v2_tab3_system_and_validation(page: Page, demo: list[str]) -> None:
+    system_tab = page.get_by_role("tab", name="System & Validation")
+    system_tab.click()
+    expect(system_tab).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#tab-system")).to_be_visible()
+    expect(page.locator("#tab-scene")).to_be_hidden()
+    expect(page.locator("#tab-pareto")).to_be_hidden()
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+
+    expect(page.get_by_test_id("schema-status")).to_have_text("Valid")
+    expect(page.get_by_test_id("bundle-splits")).to_contain_text("default_towns, culver_city")
+    expect(page.get_by_test_id("bundle-frames")).to_have_text("4")
+    expect(page.get_by_test_id("bundle-ops")).to_have_text("6")
+    expect(page.get_by_role("heading", name="3-Track Engineering Architecture")).to_be_visible()
+    expect(page.get_by_role("heading", name="OPV2V Dataset & Baseline Config Parity")).to_be_visible()
+    expect(page.get_by_role("heading", name="CMPE 295B Research Gap Roadmap")).to_be_visible()
+    assert demo == []

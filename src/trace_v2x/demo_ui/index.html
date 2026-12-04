@@ -226,12 +226,77 @@
   .chart-key span { display: inline-flex; align-items: center; gap: 6px; }
   .chart-key i { width: 8px; height: 8px; background: var(--marker); border-radius: 50%; display: inline-block; }
 
+  /* Tab 3: System & Validation */
+  .system-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .sys-kv-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sys-kv {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+  .sys-kv-val {
+    font-size: 14px;
+    font-weight: 650;
+    color: var(--text);
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .sys-kv-val.valid { color: var(--green); }
+  .sys-kv-val.invalid { color: var(--red); }
+  .sys-list {
+    margin: 0;
+    padding-left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 13px;
+    color: #d4d4d4;
+  }
+  .sys-list strong { color: var(--text); }
+  .sys-list code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: var(--cyan);
+    background: #111;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+  .gap-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+  }
+  .gap-card:last-child { margin-bottom: 0; }
+  .gap-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-right: 6px;
+  }
+  .gap-tag.primary { background: #1e3540; color: #bae6fd; }
+  .gap-tag.secondary { background: #262626; color: #d4d4d4; }
+
   @media (max-width: 1080px) {
     main { padding-inline: 16px; }
     .scene-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 735px) {
-    .scene-grid { grid-template-columns: minmax(0, 1fr); }
+    .scene-grid, .system-grid, .sys-kv-grid { grid-template-columns: minmax(0, 1fr); }
     canvas, .camera-frame img, .camera-frame p { height: 220px; }
   }
 </style>
@@ -250,6 +315,7 @@
   <nav class="tab-bar" role="tablist" aria-label="Inspector views">
     <button type="button" class="tab-btn" id="tab-btn-scene" role="tab" data-tab="scene" aria-selected="true" aria-controls="tab-scene">Scene Inspector</button>
     <button type="button" class="tab-btn" id="tab-btn-pareto" role="tab" data-tab="pareto" aria-selected="false" aria-controls="tab-pareto">Accuracy vs. Bandwidth</button>
+    <button type="button" class="tab-btn" id="tab-btn-system" role="tab" data-tab="system" aria-selected="false" aria-controls="tab-system">System &amp; Validation</button>
   </nav>
 
   <section class="toolbar" aria-label="Inspector controls">
@@ -387,6 +453,79 @@
       <div id="chart-key" class="legend chart-key" aria-label="Chart legend"></div>
     </article>
   </section>
+
+  <section id="tab-system" role="tabpanel" aria-labelledby="tab-btn-system" hidden>
+    <div class="system-grid">
+      <article class="panel">
+        <div class="panel-head"><h2>Live Bundle &amp; Schema Contract Verification</h2><span class="small">132+ automated pytest &amp; Playwright tests</span></div>
+        <div class="panel-body">
+          <div class="sys-kv-grid">
+            <div class="sys-kv">
+              <p class="small">Schema Status</p>
+              <p class="sys-kv-val" id="schema-status" data-testid="schema-status">Pending</p>
+            </div>
+            <div class="sys-kv" style="grid-column: span 2;">
+              <p class="small">Loaded Splits</p>
+              <p class="sys-kv-val" id="bundle-splits" data-testid="bundle-splits">–</p>
+            </div>
+            <div class="sys-kv">
+              <p class="small">Exported Frames</p>
+              <p class="sys-kv-val" id="bundle-frames" data-testid="bundle-frames">–</p>
+            </div>
+            <div class="sys-kv">
+              <p class="small">Operating Points</p>
+              <p class="sys-kv-val" id="bundle-ops" data-testid="bundle-ops">–</p>
+            </div>
+            <div class="sys-kv">
+              <p class="small">LiDAR pts / frame</p>
+              <p class="sys-kv-val" id="bundle-lidar" data-testid="bundle-lidar">–</p>
+            </div>
+            <div class="sys-kv" style="grid-column: span 3;">
+              <p class="small">Front Camera (<code>camera0</code>) Frames Present</p>
+              <p class="sys-kv-val" id="bundle-cameras" data-testid="bundle-cameras">–</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head"><h2>3-Track Engineering Architecture</h2><span class="small">Zero GPU required for Tracks B &amp; C</span></div>
+        <div class="panel-body">
+          <ul class="sys-list">
+            <li><strong>Track A (Inference &amp; Export):</strong> RTX 5060 <code>OpenCOOD</code> + <code>OPV2V</code> evaluation &amp; <code>demo_export.py</code> JSON generation across 6 operating points.</li>
+            <li><strong>Track B (Interactive Inspector):</strong> Single-file HTML5 Canvas + SVG Pareto viewer (<code>demo_ui/index.html</code>) verified via headless Chromium Playwright tests.</li>
+            <li><strong>Track C (Contract &amp; Packaging):</strong> Stdlib-only <code>demo_schema.py</code> JSON contract validator &amp; <code>demo_serve.py</code> deterministic offline HTML bundler.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head"><h2>OPV2V Dataset &amp; Baseline Config Parity</h2><span class="small">0 missing pairs</span></div>
+        <div class="panel-body">
+          <ul class="sys-list">
+            <li><strong>Dataset Scale:</strong> <code>72</code> scenarios (<code>43</code> train / <code>9</code> validate / <code>20</code> test), <code>11,074</code> unique frames, <code>37,480</code> <code>.pcd</code>/<code>.yaml</code> pairs.</li>
+            <li><strong>Backbone &amp; Voxels:</strong> <code>PointPillars</code> with <code>voxel_size [0.4, 0.4, 4]</code>.</li>
+            <li><strong>Detection Range:</strong> <code>[-140.8, 140.8] × [-38.4, 38.4]</code> meters.</li>
+            <li><strong>Multi-Agent Settings:</strong> <code>max_cav=5</code>, <code>global_sort=False</code> across all evaluated baselines.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head"><h2>CMPE 295B Research Gap Roadmap</h2><span class="small">Next phase extensions</span></div>
+        <div class="panel-body">
+          <div class="gap-card">
+            <p><span class="gap-tag primary">Gap 1 · Primary</span><strong>Temporal Communication Gating</strong></p>
+            <p class="small" style="margin-top: 4px;">Decides <em>when</em> to communicate across frames, directly addressing <code>Where2comm</code> (<code>5-conclusion.tex:7</code>) redundant transmission under static or predictable scenes.</p>
+          </div>
+          <div class="gap-card">
+            <p><span class="gap-tag secondary">Gap 2 · Expandable Stub</span><strong>Diversity-Aware Spatial Querying</strong></p>
+            <p class="small" style="margin-top: 4px;">Selects <em>who</em> to query among neighboring CAVs under correlated occlusions to maximize blind-spot coverage per KB transmitted.</p>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
 </main>
 <script type="application/json" id="demo-data"></script>
 <script>
@@ -450,6 +589,7 @@ function selectTab(tab) {
   }
   byId("tab-scene").hidden = tab !== "scene";
   byId("tab-pareto").hidden = tab !== "pareto";
+  byId("tab-system").hidden = tab !== "system";
   if (tab === "scene" && state.data) {
     requestAnimationFrame(renderFrame);
   }
@@ -486,9 +626,32 @@ function validateBundle(data) {
   }
 }
 
+function updateSystemStats(data) {
+  const splits = SPLITS.filter(split => data.scenarios?.[split]?.frames?.length > 0);
+  const allFrames = splits.flatMap(split => data.scenarios[split].frames);
+  const totalFrames = allFrames.length;
+  const opCount = new Set(data.pareto_metrics.map(rowKey)).size;
+  const avgLidar = totalFrames > 0
+    ? Math.round(allFrames.reduce((sum, f) => sum + f.lidar_xy.length, 0) / totalFrames)
+    : 0;
+  const camCount = allFrames.filter(f => typeof f.camera0_b64 === "string"
+    && f.camera0_b64.startsWith(JPEG_URI_PREFIX)
+    && f.camera0_b64.length > JPEG_URI_PREFIX.length).length;
+
+  const statusEl = byId("schema-status");
+  statusEl.textContent = "Valid";
+  statusEl.className = "sys-kv-val valid";
+  byId("bundle-splits").textContent = splits.join(", ");
+  byId("bundle-frames").textContent = kb.format(totalFrames);
+  byId("bundle-ops").textContent = String(opCount);
+  byId("bundle-lidar").textContent = kb.format(avgLidar);
+  byId("bundle-cameras").textContent = kb.format(camCount) + " / " + kb.format(totalFrames);
+}
+
 function selectBundle(data) {
   validateBundle(data);
   state.data = data;
+  updateSystemStats(data);
   for (const control of [...splitButtons, ...thresholdButtons, ...zoomButtons, overlay]) {
     control.disabled = false;
   }
@@ -889,7 +1052,14 @@ const resizeObserver = new ResizeObserver(renderFrame);
 for (const canvas of canvases) resizeObserver.observe(canvas);
 
 let loadGeneration = 0;
-const reportError = error => { byId("status").textContent = "Could not load demo data. " + error.message; };
+const reportError = error => {
+  byId("status").textContent = "Could not load demo data. " + error.message;
+  const statusEl = byId("schema-status");
+  if (statusEl) {
+    statusEl.textContent = "Invalid";
+    statusEl.className = "sys-kv-val invalid";
+  }
+};
 byId("data-file").addEventListener("change", async event => {
   const file = event.target.files[0];
   if (!file) return;
