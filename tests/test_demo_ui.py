@@ -59,6 +59,7 @@ def test_offline_bundle_loads_without_errors_or_overflow(page: Page, demo: list[
         expect(page.get_by_role("img", name=f"{name} bird’s-eye view")).to_be_visible()
     assert page.locator("canvas").count() == 3
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    page.get_by_role("tab", name="Accuracy vs. Bandwidth").click()
     expect(page.get_by_test_id("pareto-chart").get_by_role("button")).to_have_count(3)
     expect(page.get_by_test_id("pareto-chart").get_by_role("img")).to_have_count(3)
     assert demo == []
@@ -79,8 +80,10 @@ def test_threshold_buttons_and_pareto_points_share_selection(page: Page, demo: l
     expect(page.get_by_test_id("frame-payload")).to_have_text("1,200 KB/frame")
     page.get_by_role("button", name="0.01", exact=True).click()
     expect(page.get_by_test_id("frame-payload")).to_have_text("2,200 KB/frame")
+    page.get_by_role("tab", name="Accuracy vs. Bandwidth").click()
     point = page.get_by_role("button", name="Where2comm 0.10", exact=False)
     point.click()
+    page.get_by_role("tab", name="Scene Inspector").click()
     expect(page.get_by_role("button", name="0.10", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(page.get_by_test_id("frame-payload")).to_have_text("600 KB/frame")
     expect(page.get_by_test_id("selected-ap")).to_have_text("69.00%")
@@ -201,3 +204,60 @@ def test_each_birds_eye_canvas_draws_concentric_range_rings(
         radii = {radius for _, _, radius in rings}
         assert len(radii) >= 3 and min(radii) > 0, f"{name}: missing range rings"
     assert errors == []
+
+
+def test_layout_v2_tabs_switch_between_scene_and_pareto(page: Page, demo: list[str]) -> None:
+    scene_tab = page.get_by_role("tab", name="Scene Inspector")
+    pareto_tab = page.get_by_role("tab", name="Accuracy vs. Bandwidth")
+    expect(scene_tab).to_have_attribute("aria-selected", "true")
+    expect(pareto_tab).to_have_attribute("aria-selected", "false")
+    expect(page.locator("#tab-scene")).to_be_visible()
+    expect(page.locator("#tab-pareto")).to_be_hidden()
+
+    pareto_tab.click()
+    expect(pareto_tab).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#tab-pareto")).to_be_visible()
+    expect(page.locator("#tab-scene")).to_be_hidden()
+
+    scene_tab.click()
+    expect(scene_tab).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#tab-scene")).to_be_visible()
+    assert demo == []
+
+
+def test_layout_v2_two_by_three_grid_and_recovery_summary(page: Page, demo: list[str]) -> None:
+    grid_cols = page.locator(".scene-grid").evaluate(
+        "(el) => getComputedStyle(el).gridTemplateColumns.split(' ').length"
+    )
+    assert grid_cols == 3
+    expect(page.get_by_role("heading", name="Legend & Recovery Summary")).to_be_visible()
+    expect(page.get_by_role("heading", name="Ego Front Camera")).to_be_visible()
+    expect(page.get_by_role("heading", name="Selected Operating Point")).to_be_visible()
+    expect(page.get_by_test_id("bandwidth-reduction")).to_contain_text("% less")
+    assert demo == []
+
+
+def test_layout_v2_zoom_toggle_updates_bev_canvases(page: Page, demo: list[str]) -> None:
+    zoom_btn = page.get_by_role("button", name="Zoom 150m", exact=True)
+    full_btn = page.get_by_role("button", name="Full 280m", exact=True)
+    expect(zoom_btn).to_have_attribute("aria-pressed", "true")
+    expect(full_btn).to_have_attribute("aria-pressed", "false")
+
+    canvases = page.locator("canvas")
+    before = canvases.evaluate_all("(cs) => cs.map(c => c.toDataURL())")
+    full_btn.click()
+    expect(full_btn).to_have_attribute("aria-pressed", "true")
+    expect(zoom_btn).to_have_attribute("aria-pressed", "false")
+    after = canvases.evaluate_all("(cs) => cs.map(c => c.toDataURL())")
+    assert all(b != a for b, a in zip(before, after, strict=True))
+    assert demo == []
+
+
+def test_layout_v2_pareto_y_axis_50_to_85_percent(page: Page, demo: list[str]) -> None:
+    page.get_by_role("tab", name="Accuracy vs. Bandwidth").click()
+    labels = page.get_by_test_id("pareto-chart").locator("text").all_text_contents()
+    for tick in ("50%", "60%", "70%", "80%", "85%"):
+        assert tick in labels
+    for excluded in ("0%", "25%", "100%"):
+        assert excluded not in labels
+    assert demo == []

@@ -7,66 +7,233 @@
 <style>
   :root {
     color-scheme: dark;
-    --page: #121212; --panel: #1a1a1a; --line: #343434;
-    --muted: #aaa; --cyan: #72daf1; --green: #99e38a;
+    --page: #121212;
+    --panel: #1a1a1a;
+    --surface: #141414;
+    --line: #2d2d2d;
+    --muted: #a3a3a3;
+    --text: #e0e0e0;
+    --cyan: #38bdf8;
+    --green: #4ade80;
+    --red: #f87171;
+    --gold: #fbbf24;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; color: #e0e0e0; background: var(--page); font: 15px/1.45 system-ui, sans-serif; }
-  main { max-width: 1500px; margin: auto; padding: 25px 32px 28px; }
+  body {
+    margin: 0;
+    color: var(--text);
+    background: var(--page);
+    font: 14px/1.45 system-ui, -apple-system, sans-serif;
+  }
+  main { max-width: 1440px; margin: auto; padding: 14px 24px 18px; }
   h1, h2, h3, p { margin: 0; }
-  h1 { font-size: clamp(25px, 3vw, 37px); line-height: 1.15; letter-spacing: -.045em; }
-  h2 { font-size: 18px; }
-  h3 { font-size: 14px; }
-  .eyebrow { color: var(--cyan); text-transform: uppercase; letter-spacing: .16em; font-size: 11px; font-weight: 750; margin-bottom: 5px; }
-  .subtitle { color: var(--muted); margin-top: 7px; }
-  .masthead, .toolbar, .panel-head, .controls, .legend, .transport {
-    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+  h1 { font-size: clamp(22px, 2.4vw, 30px); line-height: 1.15; letter-spacing: -.035em; }
+  h2 { font-size: 16px; font-weight: 650; }
+  h3 { font-size: 14px; font-weight: 650; }
+  .eyebrow {
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: .16em;
+    font-size: 11px;
+    font-weight: 750;
+    margin-bottom: 3px;
+  }
+  .subtitle { color: var(--muted); margin-top: 3px; font-size: 13px; }
+  .masthead, .toolbar, .panel-head, .controls, .legend, .transport, .tab-bar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   }
   .masthead, .toolbar, .panel-head { justify-content: space-between; }
-  .masthead { align-items: flex-start; margin-bottom: 18px; }
-  .toolbar, .transport, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
-  .toolbar { padding: 9px 12px; margin-bottom: 14px; }
-  .control-set { display: inline-flex; gap: 3px; padding: 3px; background: #111; border: 1px solid var(--line); border-radius: 6px; }
-  button, .file-button { font: inherit; cursor: pointer; border: 0; border-radius: 4px; padding: 4px 8px; color: #ddd; background: #262626; }
-  .control-set button { background: transparent; }
-  button[aria-pressed="true"] { background: #20343a; color: #b6f0fd; }
-  button:disabled, input:disabled { opacity: .55; cursor: default; }
-  :focus-visible, .file-picker:focus-within { outline: 2px solid var(--cyan); outline-offset: 3px; }
+  .masthead { align-items: flex-start; margin-bottom: 10px; }
+  .tab-bar {
+    gap: 4px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0;
+  }
+  .tab-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid transparent;
+    border-bottom: 2px solid transparent;
+    border-radius: 6px 6px 0 0;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn[aria-selected="true"] {
+    color: #e0f2fe;
+    background: var(--panel);
+    border-color: var(--line);
+    border-bottom-color: var(--cyan);
+  }
+  .toolbar, .transport, .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .toolbar { padding: 7px 12px; margin-bottom: 12px; }
+  .control-set {
+    display: inline-flex;
+    gap: 3px;
+    padding: 3px;
+    background: #111;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  button, .file-button {
+    font: inherit;
+    cursor: pointer;
+    border: 0;
+    border-radius: 4px;
+    padding: 4px 9px;
+    color: #ddd;
+    background: #262626;
+    font-size: 13px;
+  }
+  .control-set button { background: transparent; padding: 3px 8px; }
+  button[aria-pressed="true"] { background: #1e3540; color: #bae6fd; }
+  button:disabled, input:disabled { opacity: .5; cursor: default; }
+  :focus-visible, .file-picker:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
   input { accent-color: var(--cyan); }
   .file-picker { position: relative; display: inline-flex; border-radius: 4px; }
   .file-picker input { opacity: 0; position: absolute; width: 100%; height: 100%; inset: 0; cursor: pointer; }
-  .legend, .small, .file-button { font-size: 12px; color: var(--muted); }
-  .legend span { display: inline-flex; align-items: center; gap: 5px; }
-  .swatch { width: 11px; height: 8px; border: 1px solid; }
-  .legend .gt { color: var(--green); }
-  .legend .prediction { color: var(--cyan); border-style: dashed; }
-  .legend .point { width: 5px; height: 5px; border-radius: 50%; background: #777; }
-  .legend .confidence { color: #f3ab48; }
-  .status { margin: -5px 0 12px; color: #f0cb8c; }
+  .small, .file-button { font-size: 12px; color: var(--muted); }
+  .status { margin: -4px 0 10px; color: #f0cb8c; }
   .status:empty { display: none; }
-  .bev-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  .panel { min-width: 0; overflow: hidden; }
-  .panel-head { padding: 10px 12px; }
-  canvas { display: block; width: 100%; height: 278px; background: #101315; }
-  .transport { margin: 10px 0 13px; padding: 6px 10px; }
-  .transport input { min-width: 80px; flex: 1; }
-  .summary { display: grid; grid-template-columns: 1.65fr 1fr; gap: 12px; }
-  .summary .panel { padding: 12px 14px 9px; }
-  .summary .small { margin-top: 3px; }
-  .frame-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px; }
-  .camera-frame { margin-top: 8px; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
-  .camera-frame img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; background: #101315; }
+  [role="tabpanel"][hidden] { display: none; }
+
+  /* 2x3 Asymmetric Grid on Tab 1 */
+  .scene-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .panel { min-width: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .panel-head {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .panel-body { padding: 10px 12px; flex: 1; display: flex; flex-direction: column; }
+  canvas { display: block; width: 100%; height: 248px; background: #101315; }
+
+  /* Legend & Recovery Summary card (1,3) */
+  .legend-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 10px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: #d4d4d4;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .swatch { width: 12px; height: 9px; border: 1.5px solid; border-radius: 2px; flex-shrink: 0; }
+  .swatch.matched-gt { border-color: var(--green); }
+  .swatch.missed-gt { border-color: var(--red); background: rgba(248, 113, 113, 0.16); }
+  .swatch.recovered { border-color: var(--gold); background: rgba(251, 191, 36, 0.25); box-shadow: 0 0 6px rgba(251, 191, 36, 0.45); }
+  .swatch.prediction { border-color: var(--cyan); background: rgba(56, 189, 248, 0.15); }
+  .swatch.heatmap { border-color: #f59e0b; background: rgba(245, 158, 11, 0.45); }
+  .dot-swatch { width: 6px; height: 6px; border-radius: 50%; background: #767e83; margin: 0 3px; flex-shrink: 0; }
+  .recovery-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: auto;
+    font-size: 12px;
+  }
+  .recovery-table th, .recovery-table td {
+    padding: 5px 6px;
+    border-top: 1px solid var(--line);
+    text-align: left;
+  }
+  .recovery-table th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  .recovery-table td.num, .recovery-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .recovered-pill { color: var(--gold); font-weight: 650; }
+  .missed-pill { color: var(--red); font-weight: 650; }
+
+  /* Front Camera card (2,2) */
+  .camera-frame {
+    flex: 1;
+    display: flex;
+    background: #101315;
+    overflow: hidden;
+  }
+  .camera-frame img {
+    display: block;
+    width: 100%;
+    height: 248px;
+    object-fit: cover;
+    background: #101315;
+  }
   .camera-frame img[hidden], .camera-frame p[hidden] { display: none; }
-  .camera-frame p { display: grid; place-items: center; min-height: 72px; aspect-ratio: 16 / 9; margin: 0; padding: 8px; text-align: center; background: #101315; }
-  .chart-key i { width: 7px; height: 7px; background: var(--marker); border-radius: 50%; }
-  #chart { display: block; width: 100%; height: 166px; }
+  .camera-frame p {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 248px;
+    margin: 0;
+    padding: 12px;
+    text-align: center;
+    background: #101315;
+  }
+
+  /* Selected Operating Point Stats card (2,3) */
+  .metric {
+    color: var(--cyan);
+    font-size: 28px;
+    line-height: 1.15;
+    font-weight: 750;
+    margin: 4px 0 2px;
+    letter-spacing: -.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .stat-cell {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 7px 9px;
+  }
+  .stat-value {
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--text);
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-value.accent { color: var(--green); }
+
+  /* Transport */
+  .transport { margin-top: 12px; padding: 7px 12px; }
+  .transport input { min-width: 80px; flex: 1; }
+
+  /* Tab 2: Dedicated Pareto Curve View */
+  .pareto-panel { padding: 14px 18px; }
+  .pareto-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  #chart { display: block; width: 100%; height: 360px; background: #141414; border: 1px solid var(--line); border-radius: 6px; }
   #chart text { fill: #b8b8b8; font: 12px system-ui, sans-serif; }
+  #chart .axis-title { fill: #9ca3af; font-size: 11px; font-weight: 600; }
+  #chart .point-label { fill: #d4d4d4; font-size: 11px; }
   #chart [role="button"] { cursor: pointer; }
-  #chart [aria-pressed="true"] .dot, #chart [role="button"]:focus-visible .dot { stroke: #fff; stroke-width: 2; }
-  .metric { color: var(--cyan); font-size: 30px; line-height: 1.15; font-weight: 750; margin: 8px 0 2px; letter-spacing: -.03em; }
-  .note { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 7px; overflow-wrap: anywhere; }
-  @media (max-width: 1030px) { main { padding-inline: 16px; } canvas { height: 230px; } .frame-detail { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 735px) { .bev-grid, .summary { grid-template-columns: minmax(0, 1fr); } }
+  #chart [aria-pressed="true"] .dot, #chart [role="button"]:focus-visible .dot { stroke: #fff; stroke-width: 2.5; }
+  .chart-key { margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .chart-key span { display: inline-flex; align-items: center; gap: 6px; }
+  .chart-key i { width: 8px; height: 8px; background: var(--marker); border-radius: 50%; display: inline-block; }
+
+  @media (max-width: 1080px) {
+    main { padding-inline: 16px; }
+    .scene-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 735px) {
+    .scene-grid { grid-template-columns: minmax(0, 1fr); }
+    canvas, .camera-frame img, .camera-frame p { height: 220px; }
+  }
 </style>
 </head>
 <body>
@@ -79,72 +246,145 @@
     </div>
     <label class="file-picker"><span class="file-button">Open demo data</span><input id="data-file" type="file" accept=".json,application/json"></label>
   </header>
+
+  <nav class="tab-bar" role="tablist" aria-label="Inspector views">
+    <button type="button" class="tab-btn" id="tab-btn-scene" role="tab" data-tab="scene" aria-selected="true" aria-controls="tab-scene">Scene Inspector</button>
+    <button type="button" class="tab-btn" id="tab-btn-pareto" role="tab" data-tab="pareto" aria-selected="false" aria-controls="tab-pareto">Accuracy vs. Bandwidth</button>
+  </nav>
+
   <section class="toolbar" aria-label="Inspector controls">
     <div class="controls">
       <span class="small">Dataset split</span>
       <div class="control-set" role="group" aria-label="Dataset split">
-        <button data-split="default_towns" aria-pressed="true" disabled>Default Towns</button>
-        <button data-split="culver_city" aria-pressed="false" disabled>Culver City</button>
+        <button type="button" data-split="default_towns" aria-pressed="true" disabled>Default Towns</button>
+        <button type="button" data-split="culver_city" aria-pressed="false" disabled>Culver City</button>
       </div>
       <span class="small">Where2comm threshold</span>
       <div class="control-set" role="group" aria-label="Where2comm threshold">
-        <button data-threshold="0.01" aria-pressed="false" disabled>0.01</button>
-        <button data-threshold="0.05" aria-pressed="true" disabled>0.05</button>
-        <button data-threshold="0.10" aria-pressed="false" disabled>0.10</button>
+        <button type="button" data-threshold="0.01" aria-pressed="false" disabled>0.01</button>
+        <button type="button" data-threshold="0.05" aria-pressed="true" disabled>0.05</button>
+        <button type="button" data-threshold="0.10" aria-pressed="false" disabled>0.10</button>
+      </div>
+      <span class="small">BEV viewport</span>
+      <div class="control-set" role="group" aria-label="BEV viewport">
+        <button type="button" data-zoom="zoom" aria-pressed="true" disabled>Zoom 150m</button>
+        <button type="button" data-zoom="full" aria-pressed="false" disabled>Full 280m</button>
       </div>
       <label class="small"><input id="heatmap" type="checkbox" checked disabled> Confidence heatmap</label>
     </div>
-    <div class="legend" aria-label="Bird’s-eye view legend">
-      <span><i class="swatch gt"></i> Ground truth</span>
-      <span><i class="swatch prediction"></i> Prediction</span>
-      <span><i class="point"></i> LiDAR</span>
-      <span><i class="swatch confidence"></i> Confidence</span>
-    </div>
   </section>
+
   <p id="status" class="status small" role="status"></p>
-  <section class="bev-grid" aria-label="Bird’s-eye view comparisons">
-    <article class="panel">
-      <div class="panel-head"><h3>No-Fusion</h3><span class="small">Ego vehicle only</span></div>
-      <canvas id="no-fusion-view" role="img" aria-label="No-Fusion bird’s-eye view"></canvas>
-    </article>
-    <article class="panel">
-      <div class="panel-head"><h3>AttFuse</h3><span class="small">Shared features</span></div>
-      <canvas id="attfuse-view" role="img" aria-label="AttFuse bird’s-eye view"></canvas>
-    </article>
-    <article class="panel">
-      <div class="panel-head"><h3 id="where2comm-title">Where2comm · 0.05</h3><span class="small">Selective feature sharing</span></div>
-      <canvas id="where2comm-view" role="img" aria-label="Where2comm bird’s-eye view"></canvas>
-    </article>
-  </section>
-  <section class="transport" aria-label="Frame playback">
-    <button id="play" type="button" disabled>Play</button>
-    <label class="small" for="frame">Frame</label>
-    <input id="frame" type="range" min="0" max="0" value="0" disabled>
-    <span class="small" id="frame-index" data-testid="frame-index">00 / 00</span>
-  </section>
-  <section class="summary" aria-label="Accuracy and bandwidth">
-    <article class="panel">
-      <h2>Accuracy vs. bandwidth</h2>
-      <p class="small">Split averages · AP at 0.7 IoU · Bandwidth on log(1 + KB/frame) scale</p>
-      <svg id="chart" data-testid="pareto-chart" viewBox="0 0 640 166" role="group" aria-label="Accuracy and bandwidth chart"></svg>
-      <div id="chart-key" class="legend chart-key" aria-label="Chart legend"></div>
-    </article>
-    <article class="panel frame-detail">
-      <div>
-        <h2>Selected operating point</h2>
-        <p class="small" id="selected-label">Where2comm · threshold 0.05</p>
-        <p class="metric" id="frame-payload" data-testid="frame-payload">–</p>
-        <p class="small">Payload for the current frame</p>
-        <p class="note"><span id="selected-ap" data-testid="selected-ap">–</span> AP at 0.7 IoU · split average</p>
-        <p class="small">Scenario <span id="scenario" data-testid="scenario">–</span></p>
-      </div>
-      <section aria-labelledby="camera-title">
-        <h2 id="camera-title">Ego front camera</h2>
+
+  <section id="tab-scene" role="tabpanel" aria-labelledby="tab-btn-scene">
+    <div class="scene-grid" aria-label="Bird’s-eye view and scene summary">
+      <!-- (1,1) No-Fusion BEV -->
+      <article class="panel">
+        <div class="panel-head"><h3>No-Fusion</h3><span class="small" id="no-fusion-badge">Ego vehicle only</span></div>
+        <canvas id="no-fusion-view" role="img" aria-label="No-Fusion bird’s-eye view"></canvas>
+      </article>
+
+      <!-- (1,2) AttFuse BEV -->
+      <article class="panel">
+        <div class="panel-head"><h3>AttFuse</h3><span class="small" id="attfuse-badge">Shared features</span></div>
+        <canvas id="attfuse-view" role="img" aria-label="AttFuse bird’s-eye view"></canvas>
+      </article>
+
+      <!-- (1,3) Legend & Recovery Summary -->
+      <article class="panel" aria-label="Legend and recovery summary">
+        <div class="panel-head"><h3>Legend &amp; Recovery Summary</h3><span class="small" id="gt-count">GT: –</span></div>
+        <div class="panel-body">
+          <div class="legend-list" aria-label="Bird’s-eye view legend">
+            <div class="legend-item"><i class="swatch matched-gt"></i><span>Matched GT</span></div>
+            <div class="legend-item"><i class="swatch missed-gt"></i><span>Missed GT</span></div>
+            <div class="legend-item"><i class="swatch recovered"></i><span>Recovered Blind-Spot</span></div>
+            <div class="legend-item"><i class="swatch prediction"></i><span>Prediction</span></div>
+            <div class="legend-item"><i class="dot-swatch"></i><span>LiDAR</span></div>
+            <div class="legend-item"><i class="swatch heatmap"></i><span>Confidence Heatmap</span></div>
+          </div>
+          <table class="recovery-table" aria-label="Per-frame detection counts">
+            <thead>
+              <tr><th>Model</th><th class="num">Matched</th><th class="num">Missed</th><th class="num">Recovered</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>No-Fusion</td>
+                <td class="num" id="count-nf-matched">–</td>
+                <td class="num missed-pill" id="count-nf-missed">–</td>
+                <td class="num">0</td>
+              </tr>
+              <tr>
+                <td>AttFuse</td>
+                <td class="num" id="count-af-matched">–</td>
+                <td class="num missed-pill" id="count-af-missed">–</td>
+                <td class="num recovered-pill" id="count-af-recovered">–</td>
+              </tr>
+              <tr>
+                <td>Where2comm</td>
+                <td class="num" id="count-w2-matched">–</td>
+                <td class="num missed-pill" id="count-w2-missed">–</td>
+                <td class="num recovered-pill" id="count-w2-recovered">–</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- (2,1) Where2comm BEV -->
+      <article class="panel">
+        <div class="panel-head"><h3 id="where2comm-title">Where2comm · 0.05</h3><span class="small" id="where2comm-badge">Selective feature sharing</span></div>
+        <canvas id="where2comm-view" role="img" aria-label="Where2comm bird’s-eye view"></canvas>
+      </article>
+
+      <!-- (2,2) Ego Front Camera -->
+      <article class="panel" aria-labelledby="camera-title">
+        <div class="panel-head"><h2 id="camera-title">Ego Front Camera</h2><span class="small">camera0</span></div>
         <div class="camera-frame">
           <img id="front-camera" alt="Ego front-camera view" width="480" height="270" hidden>
           <p id="camera-fallback" class="small">No front-camera image for this frame.</p>
         </div>
-      </section>
+      </article>
+
+      <!-- (2,3) Selected Operating Point Stats -->
+      <article class="panel" aria-label="Selected operating point stats">
+        <div class="panel-head"><h2>Selected Operating Point</h2><span class="small" id="selected-label">Where2comm · threshold 0.05</span></div>
+        <div class="panel-body">
+          <p class="small">Frame payload</p>
+          <p class="metric" id="frame-payload" data-testid="frame-payload">–</p>
+          <div class="stat-grid">
+            <div class="stat-cell">
+              <p class="small">AP@0.7 IoU (split avg)</p>
+              <p class="stat-value" id="selected-ap" data-testid="selected-ap">–</p>
+            </div>
+            <div class="stat-cell">
+              <p class="small">Scenario ID</p>
+              <p class="stat-value" id="scenario" data-testid="scenario">–</p>
+            </div>
+            <div class="stat-cell" style="grid-column: span 2;">
+              <p class="small">Bandwidth reduction vs. AttFuse</p>
+              <p class="stat-value accent" id="bandwidth-reduction" data-testid="bandwidth-reduction">–</p>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <section class="transport" aria-label="Frame playback">
+      <button id="play" type="button" disabled>Play</button>
+      <label class="small" for="frame">Frame</label>
+      <input id="frame" type="range" min="0" max="0" value="0" disabled>
+      <span class="small" id="frame-index" data-testid="frame-index">00 / 00</span>
+    </section>
+  </section>
+
+  <section id="tab-pareto" role="tabpanel" aria-labelledby="tab-btn-pareto" hidden>
+    <article class="panel pareto-panel">
+      <div class="pareto-head">
+        <h2>Accuracy vs. Bandwidth</h2>
+        <p class="small">Split averages · AP at 0.7 IoU (50%–85% Y-axis) · Bandwidth on log(1 + KB/frame) scale · Click a Where2comm point to select threshold</p>
+      </div>
+      <svg id="chart" data-testid="pareto-chart" viewBox="0 0 760 320" role="group" aria-label="Accuracy and bandwidth chart"></svg>
+      <div id="chart-key" class="legend chart-key" aria-label="Chart legend"></div>
     </article>
   </section>
 </main>
@@ -154,9 +394,14 @@
 
 const byId = id => document.getElementById(id);
 const FRAME_MS = 700;
-const X_LIMIT = 140.8;
-const Y_LIMIT = 40;
+const VIEWPORTS = {
+  zoom: { x: 75, y: 35 },
+  full: { x: 140.8, y: 40 },
+};
 const RANGE_RINGS_M = [20, 40, 60, 80, 100, 120];
+const MATCH_RADIUS_M = 2.5;
+const PARETO_Y_MIN = 0.50;
+const PARETO_Y_MAX = 0.85;
 const JPEG_URI_PREFIX = "data:image/jpeg;base64,";
 const SPLITS = ["default_towns", "culver_city"];
 const MODELS = new Map([
@@ -167,7 +412,17 @@ const MODELS = new Map([
   ["where2comm_0.05", ["Where2comm 0.05", "#5ee5c4"]],
   ["where2comm_0.10", ["Where2comm 0.10", "#78a6fe"]],
 ]);
-const state = { data: null, split: SPLITS[0], threshold: "0.05", frame: 0, timer: null };
+
+const state = {
+  data: null,
+  split: SPLITS[0],
+  threshold: "0.05",
+  zoom: "zoom",
+  tab: "scene",
+  frame: 0,
+  timer: null,
+};
+
 const svg = byId("chart");
 const range = byId("frame");
 const play = byId("play");
@@ -176,13 +431,33 @@ const camera = byId("front-camera");
 const cameraFallback = byId("camera-fallback");
 const splitButtons = [...document.querySelectorAll("[data-split]")];
 const thresholdButtons = [...document.querySelectorAll("[data-threshold]")];
+const zoomButtons = [...document.querySelectorAll("[data-zoom]")];
+const tabButtons = [...document.querySelectorAll("[data-tab]")];
 const canvases = ["no-fusion-view", "attfuse-view", "where2comm-view"].map(byId);
 const kb = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
 const ap = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 2 });
+const pct = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 const activeKey = () => "where2comm_" + state.threshold;
 const activeScene = () => state.data.scenarios[state.split];
 const rowKey = row => row.model === "where2comm" && Number.isFinite(row.comm_thre)
   ? "where2comm_" + row.comm_thre.toFixed(2) : row.model;
+
+function selectTab(tab) {
+  state.tab = tab;
+  for (const button of tabButtons) {
+    const isSelected = button.dataset.tab === tab;
+    button.setAttribute("aria-selected", String(isSelected));
+  }
+  byId("tab-scene").hidden = tab !== "scene";
+  byId("tab-pareto").hidden = tab !== "pareto";
+  if (tab === "scene" && state.data) {
+    requestAnimationFrame(renderFrame);
+  }
+}
+
+for (const button of tabButtons) {
+  button.addEventListener("click", () => selectTab(button.dataset.tab));
+}
 
 function validateBundle(data) {
   if (!Array.isArray(data?.pareto_metrics)) throw new Error("Missing pareto_metrics.");
@@ -214,7 +489,9 @@ function validateBundle(data) {
 function selectBundle(data) {
   validateBundle(data);
   state.data = data;
-  for (const control of [...splitButtons, ...thresholdButtons, overlay]) control.disabled = false;
+  for (const control of [...splitButtons, ...thresholdButtons, ...zoomButtons, overlay]) {
+    control.disabled = false;
+  }
   byId("status").textContent = "";
   selectSplit(state.split);
 }
@@ -242,9 +519,68 @@ function selectThreshold(threshold) {
   }
   byId("where2comm-title").textContent = "Where2comm · " + threshold;
   byId("selected-label").textContent = "Where2comm · threshold " + threshold;
-  const row = state.data.pareto_metrics.find(row => row.split === state.split && rowKey(row) === activeKey());
+  const row = state.data.pareto_metrics.find(r => r.split === state.split && rowKey(r) === activeKey());
   byId("selected-ap").textContent = ap.format(row.ap_70);
   renderFrame();
+}
+
+function selectZoom(zoom) {
+  state.zoom = zoom;
+  for (const button of zoomButtons) {
+    button.setAttribute("aria-pressed", button.dataset.zoom === zoom);
+  }
+  renderFrame();
+}
+
+function matchBoxes(gtBoxes, predBoxes, radius = MATCH_RADIUS_M) {
+  const pairs = [];
+  for (let gi = 0; gi < gtBoxes.length; gi++) {
+    const [gx, gy] = gtBoxes[gi];
+    for (let pi = 0; pi < predBoxes.length; pi++) {
+      const [px, py] = predBoxes[pi];
+      const dist = Math.hypot(gx - px, gy - py);
+      if (dist <= radius) pairs.push([dist, gi, pi]);
+    }
+  }
+  pairs.sort((a, b) => a[0] - b[0]);
+  const matchedGt = new Set();
+  const matchedPred = new Set();
+  const predToGt = new Map();
+  for (const [, gi, pi] of pairs) {
+    if (matchedGt.has(gi) || matchedPred.has(pi)) continue;
+    matchedGt.add(gi);
+    matchedPred.add(pi);
+    predToGt.set(pi, gi);
+  }
+  const missedGt = new Set();
+  for (let gi = 0; gi < gtBoxes.length; gi++) {
+    if (!matchedGt.has(gi)) missedGt.add(gi);
+  }
+  return { matchedGt, missedGt, matchedPred, predToGt };
+}
+
+function updateSummaryCounts(gtCount, nfMatch, afMatch, w2Match) {
+  const countRecovered = match => {
+    let recovered = 0;
+    for (const gi of match.matchedGt) {
+      if (nfMatch.missedGt.has(gi)) recovered++;
+    }
+    return recovered;
+  };
+  const afRec = countRecovered(afMatch);
+  const w2Rec = countRecovered(w2Match);
+
+  byId("gt-count").textContent = "GT: " + gtCount + " vehicles";
+  byId("count-nf-matched").textContent = nfMatch.matchedGt.size + " / " + gtCount;
+  byId("count-nf-missed").textContent = String(nfMatch.missedGt.size);
+
+  byId("count-af-matched").textContent = afMatch.matchedGt.size + " / " + gtCount;
+  byId("count-af-missed").textContent = String(afMatch.missedGt.size);
+  byId("count-af-recovered").textContent = "+" + afRec;
+
+  byId("count-w2-matched").textContent = w2Match.matchedGt.size + " / " + gtCount;
+  byId("count-w2-missed").textContent = String(w2Match.missedGt.size);
+  byId("count-w2-recovered").textContent = "+" + w2Rec;
 }
 
 function renderFrame() {
@@ -255,12 +591,31 @@ function renderFrame() {
   const digits = Math.max(2, String(frames.length).length);
   const padded = value => String(value).padStart(digits, "0");
   byId("frame-index").textContent = padded(state.frame + 1) + " / " + padded(frames.length);
-  const prediction = frame.predictions[activeKey()];
-  byId("frame-payload").textContent = kb.format(prediction.kb_per_frame) + " KB/frame";
+
+  const noFusionPred = frame.predictions.no_fusion;
+  const attfusePred = frame.predictions.attfuse;
+  const w2Pred = frame.predictions[activeKey()];
+
+  byId("frame-payload").textContent = kb.format(w2Pred.kb_per_frame) + " KB/frame";
+  const attfuseKb = attfusePred.kb_per_frame;
+  if (attfuseKb > 0) {
+    const reductionPct = ((attfuseKb - w2Pred.kb_per_frame) / attfuseKb) * 100;
+    const ratio = w2Pred.kb_per_frame > 0 ? attfuseKb / w2Pred.kb_per_frame : Infinity;
+    const ratioLabel = Number.isFinite(ratio) ? " (" + pct.format(ratio) + "× smaller)" : "";
+    byId("bandwidth-reduction").textContent = pct.format(reductionPct) + "% less" + ratioLabel;
+  } else {
+    byId("bandwidth-reduction").textContent = "–";
+  }
+
+  const nfMatch = matchBoxes(frame.gt_boxes, noFusionPred.boxes);
+  const afMatch = matchBoxes(frame.gt_boxes, attfusePred.boxes);
+  const w2Match = matchBoxes(frame.gt_boxes, w2Pred.boxes);
+  updateSummaryCounts(frame.gt_boxes.length, nfMatch, afMatch, w2Match);
+
   syncCamera(frame.camera0_b64);
-  drawView(canvases[0], frame, frame.predictions.no_fusion);
-  drawView(canvases[1], frame, frame.predictions.attfuse);
-  drawView(canvases[2], frame, prediction, overlay.checked);
+  drawView(canvases[0], frame, noFusionPred, nfMatch, nfMatch, false, true);
+  drawView(canvases[1], frame, attfusePred, afMatch, nfMatch, false, false);
+  drawView(canvases[2], frame, w2Pred, w2Match, nfMatch, overlay.checked, false);
 }
 
 function syncCamera(value) {
@@ -277,25 +632,32 @@ function syncCamera(value) {
 
 camera.addEventListener("error", () => syncCamera(null));
 
-function drawView(canvas, frame, prediction, showHeatmap = false) {
+function drawView(canvas, frame, prediction, viewMatch, noFusionMatch, showHeatmap = false, isNoFusion = false) {
   const { width, height } = canvas.getBoundingClientRect();
+  if (width <= 0 || height <= 0) return;
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
   const ctx = canvas.getContext("2d");
   ctx.scale(dpr, dpr);
-  const scale = Math.min((width - 24) / (2 * X_LIMIT), (height - 24) / (2 * Y_LIMIT));
+
+  const { x: xLimit, y: yLimit } = VIEWPORTS[state.zoom];
+  const scale = Math.min((width - 20) / (2 * xLimit), (height - 24) / (2 * yLimit));
   if (scale <= 0) return;
+
   const xAt = x => width / 2 + x * scale;
   const yAt = y => height / 2 - y * scale;
-  const left = xAt(-X_LIMIT), top = yAt(Y_LIMIT);
-  const plotWidth = X_LIMIT * scale * 2, plotHeight = Y_LIMIT * scale * 2;
+  const left = xAt(-xLimit), top = yAt(yLimit);
+  const plotWidth = xLimit * scale * 2, plotHeight = yLimit * scale * 2;
+
   ctx.strokeStyle = "#394144";
   ctx.strokeRect(left, top, plotWidth, plotHeight);
   ctx.save();
   ctx.beginPath();
   ctx.rect(left, top, plotWidth, plotHeight);
   ctx.clip();
+
+  // Concentric range rings
   ctx.strokeStyle = "#252a2e";
   ctx.beginPath();
   for (const distance of RANGE_RINGS_M) {
@@ -304,41 +666,96 @@ function drawView(canvas, frame, prediction, showHeatmap = false) {
     ctx.arc(xAt(0), yAt(0), radius, 0, 2 * Math.PI);
   }
   ctx.stroke();
+
+  // Where2comm confidence heatmap (stronger amber/orange contrast, alpha up to 0.55)
   const grid = prediction.conf_heatmap;
   if (showHeatmap && Array.isArray(grid) && grid[0]?.length) {
-    const cellWidth = plotWidth / grid[0].length, cellHeight = plotHeight / grid.length;
+    const fullX = VIEWPORTS.full.x;
+    const fullY = VIEWPORTS.full.y;
+    const gridLeft = xAt(-fullX);
+    const gridTop = yAt(fullY);
+    const gridW = fullX * scale * 2;
+    const gridH = fullY * scale * 2;
+    const cellWidth = gridW / grid[0].length;
+    const cellHeight = gridH / grid.length;
     grid.forEach((row, r) => row.forEach((value, c) => {
       if (value <= 0) return;
-      ctx.fillStyle = "rgba(243, 171, 72, " + value * 0.62 + ")";
+      const alpha = Math.min(0.55, Math.max(0, value) * 0.55);
+      ctx.fillStyle = "rgba(245, 158, 11, " + alpha + ")";
       // Feature-map rows increase with world Y, opposite the canvas Y direction.
-      ctx.fillRect(left + c * cellWidth, top + (grid.length - 1 - r) * cellHeight, cellWidth, cellHeight);
+      ctx.fillRect(gridLeft + c * cellWidth, gridTop + (grid.length - 1 - r) * cellHeight, cellWidth + 0.5, cellHeight + 0.5);
     }));
   }
+
+  // LiDAR point cloud
   ctx.fillStyle = "#767e83";
-  for (const [x, y] of frame.lidar_xy) ctx.fillRect(xAt(x), yAt(y), 1.3, 1.3);
-  function drawBoxes(boxes, color, dash) {
-    ctx.strokeStyle = color;
-    ctx.setLineDash(dash);
-    for (const [x, y, dx, dy, yaw] of boxes) {
-      ctx.save();
-      ctx.translate(xAt(x), yAt(y));
-      ctx.rotate(-yaw);
-      ctx.strokeRect(-dx * scale / 2, -dy * scale / 2, dx * scale, dy * scale);
-      ctx.restore();
+  for (const [x, y] of frame.lidar_xy) ctx.fillRect(xAt(x), yAt(y), 1.4, 1.4);
+
+  // Ground truth boxes: matched (#4ade80) vs missed (#f87171 + subtle tint)
+  for (let i = 0; i < frame.gt_boxes.length; i++) {
+    const [x, y, dx, dy, yaw] = frame.gt_boxes[i];
+    const isMatched = viewMatch.matchedGt.has(i);
+    ctx.save();
+    ctx.translate(xAt(x), yAt(y));
+    ctx.rotate(-yaw);
+    if (!isMatched) {
+      ctx.fillStyle = "rgba(248, 113, 113, 0.14)";
+      ctx.fillRect(-dx * scale / 2, -dy * scale / 2, dx * scale, dy * scale);
+      ctx.strokeStyle = "#f87171";
+      ctx.lineWidth = 1.6;
+    } else {
+      ctx.strokeStyle = "#4ade80";
+      ctx.lineWidth = 1.3;
     }
+    ctx.strokeRect(-dx * scale / 2, -dy * scale / 2, dx * scale, dy * scale);
+    ctx.restore();
   }
-  drawBoxes(frame.gt_boxes, "#99e38a", []);
-  drawBoxes(prediction.boxes, "#72daf1", [3, 2]);
-  ctx.fillStyle = "#eee";
+
+  // Prediction boxes: recovered blind-spot (#fbbf24 + glow) vs standard (#38bdf8 15% fill + heading tick)
+  for (let j = 0; j < prediction.boxes.length; j++) {
+    const [x, y, dx, dy, yaw] = prediction.boxes[j];
+    const matchedGtIdx = viewMatch.predToGt.get(j);
+    const isRecovered = !isNoFusion && matchedGtIdx !== undefined && noFusionMatch.missedGt.has(matchedGtIdx);
+    const w = dx * scale;
+    const h = dy * scale;
+
+    ctx.save();
+    ctx.translate(xAt(x), yAt(y));
+    ctx.rotate(-yaw);
+    if (isRecovered) {
+      ctx.shadowColor = "#fbbf24";
+      ctx.shadowBlur = 7;
+      ctx.fillStyle = "rgba(251, 191, 36, 0.24)";
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 1.9;
+    } else {
+      ctx.fillStyle = "rgba(56, 189, 248, 0.15)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.3;
+    }
+    ctx.fillRect(-w / 2, -h / 2, w, h);
+    ctx.strokeRect(-w / 2, -h / 2, w, h);
+    // Forward heading tick
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(w / 2 + 3.5, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Ego vehicle marker at origin
+  ctx.fillStyle = "#f5f5f5";
   ctx.beginPath();
-  ctx.moveTo(xAt(0) + 5, yAt(0));
-  ctx.lineTo(xAt(0) - 3, yAt(0) - 4);
-  ctx.lineTo(xAt(0) - 3, yAt(0) + 4);
+  ctx.moveTo(xAt(0) + 6, yAt(0));
+  ctx.lineTo(xAt(0) - 3.5, yAt(0) - 4);
+  ctx.lineTo(xAt(0) - 3.5, yAt(0) + 4);
   ctx.fill();
   ctx.restore();
+
   ctx.fillStyle = "#aeb5b9";
   ctx.font = "11px system-ui";
-  ctx.fillText("Ego at origin · range rings every 20 m", left, top + plotHeight + 12);
+  ctx.fillText("Ego at origin · rings every 20 m · ±" + xLimit + "m × ±" + yLimit + "m", left, top + plotHeight + 13);
 }
 
 function svgNode(name, attributes, label = "") {
@@ -352,20 +769,39 @@ function drawChart() {
   const rows = state.data.pareto_metrics.filter(row => row.split === state.split);
   const maxKB = Math.max(1, ...rows.map(row => row.avg_kb_per_frame));
   const tickMax = 10 ** Math.ceil(Math.log10(maxKB));
-  const left = 51, right = 608, bottom = 132, top = 14;
+  const left = 58, right = 724, bottom = 278, top = 22;
   const xAt = value => left + Math.log1p(value) / Math.log1p(tickMax) * (right - left);
-  const yAt = value => bottom - value * (bottom - top);
+  const yAt = value => {
+    const clamped = Math.max(PARETO_Y_MIN, Math.min(PARETO_Y_MAX, value));
+    return bottom - ((clamped - PARETO_Y_MIN) / (PARETO_Y_MAX - PARETO_Y_MIN)) * (bottom - top);
+  };
+
   const nodes = [];
-  for (const value of [0, 0.25, 0.5, 0.75, 1]) {
+  const yGridValues = [0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85];
+  for (const value of yGridValues) {
     const y = yAt(value);
-    nodes.push(svgNode("path", { d: "M" + left + " " + y + "H" + right, stroke: "#393939" }));
-    nodes.push(svgNode("text", { x: left - 8, y: y + 4, "text-anchor": "end" }, value * 100 + "%"));
+    const isMajor = Math.round(value * 100) % 10 === 0 || value === 0.85;
+    nodes.push(svgNode("path", {
+      d: "M" + left + " " + y + "H" + right,
+      stroke: isMajor ? "#393939" : "#252525",
+    }));
+    if (isMajor) {
+      nodes.push(svgNode("text", { x: left - 8, y: y + 4, "text-anchor": "end" }, Math.round(value * 100) + "%"));
+    }
   }
+
   const ticks = [0, 1];
   for (let value = 10; value <= tickMax; value *= 10) ticks.push(value);
   for (const value of ticks) {
-    nodes.push(svgNode("text", { x: xAt(value), y: bottom + 18, "text-anchor": "middle" }, kb.format(value)));
+    const x = xAt(value);
+    nodes.push(svgNode("path", { d: "M" + x + " " + top + "V" + bottom, stroke: "#222" }));
+    nodes.push(svgNode("text", { x, y: bottom + 18, "text-anchor": "middle" }, kb.format(value)));
   }
+
+  nodes.push(svgNode("text", {
+    x: (left + right) / 2, y: bottom + 35, "text-anchor": "middle", class: "axis-title",
+  }, "Bandwidth (KB/frame, log scale)"));
+
   const ordered = [...rows].sort((a, b) => a.avg_kb_per_frame - b.avg_kb_per_frame || b.ap_70 - a.ap_70);
   let bestAP = -1;
   const frontier = ordered.filter(row => {
@@ -375,22 +811,26 @@ function drawChart() {
   });
   nodes.push(svgNode("polyline", {
     points: frontier.map(row => xAt(row.avg_kb_per_frame) + "," + yAt(row.ap_70)).join(" "),
-    fill: "none", stroke: "#667479", "stroke-dasharray": "4 4",
+    fill: "none", stroke: "#667479", "stroke-dasharray": "5 4", "stroke-width": "1.5",
   }));
+
   for (const row of rows) {
     const key = rowKey(row);
     const threshold = key.startsWith("where2comm_") ? key.split("_")[1] : null;
     const [name, color] = MODELS.get(key);
     const label = name + " · " + ap.format(row.ap_70) + " · " + kb.format(row.avg_kb_per_frame) + " KB/frame";
+    const px = xAt(row.avg_kb_per_frame);
+    const py = yAt(row.ap_70);
     const point = svgNode("g", {
-      transform: "translate(" + xAt(row.avg_kb_per_frame) + " " + yAt(row.ap_70) + ")",
-      role: threshold ? "button" : "img", "aria-label": label,
+      transform: "translate(" + px + " " + py + ")",
+      role: threshold ? "button" : "img",
+      "aria-label": label,
     });
     point.append(svgNode("title", {}, label));
     if (threshold) {
       point.dataset.key = key;
       point.setAttribute("tabindex", "0");
-      point.append(svgNode("circle", { r: 12, fill: "transparent" }));
+      point.append(svgNode("circle", { r: 14, fill: "transparent" }));
       point.addEventListener("click", () => selectThreshold(threshold));
       point.addEventListener("keydown", event => {
         if (event.key !== "Enter" && event.key !== " ") return;
@@ -398,8 +838,15 @@ function drawChart() {
         selectThreshold(threshold);
       });
     }
-    point.append(svgNode("circle", { r: 5, class: "dot", fill: color }));
+    point.append(svgNode("circle", { r: 6, class: "dot", fill: color }));
     nodes.push(point);
+    const anchor = px > right - 120 ? "end" : "start";
+    const dxLabel = anchor === "end" ? -10 : 10;
+    const dyLabel = py < top + 20 ? 14 : -8;
+    nodes.push(svgNode("text", {
+      x: px + dxLabel, y: py + dyLabel, "text-anchor": anchor, class: "point-label",
+      "pointer-events": "none",
+    }, name));
   }
   svg.replaceChildren(...nodes);
 }
@@ -434,6 +881,9 @@ overlay.addEventListener("change", renderFrame);
 for (const button of splitButtons) button.addEventListener("click", () => selectSplit(button.dataset.split));
 for (const button of thresholdButtons) {
   button.addEventListener("click", () => selectThreshold(button.dataset.threshold));
+}
+for (const button of zoomButtons) {
+  button.addEventListener("click", () => selectZoom(button.dataset.zoom));
 }
 const resizeObserver = new ResizeObserver(renderFrame);
 for (const canvas of canvases) resizeObserver.observe(canvas);
