@@ -22,6 +22,7 @@ spike = [
 
 [dependency-groups]
 dev = [
+    "playwright>=1.49.0",
     "pytest>=8.0",
     "ruff>=0.11",
 ]
@@ -39,6 +40,7 @@ packages = [
     "src/scenario_gen",
     "src/spike_dependence",
     "src/trace_contracts",
+    "src/trace_v2x",
 ]
 
 [tool.pytest.ini_options]

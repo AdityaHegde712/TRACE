@@ -3,9 +3,10 @@ Downloads primary source LaTeX/text from arXiv e-print endpoints into docs/resea
 """
 from __future__ import annotations
 
-import io
 import gzip
+import io
 import tarfile
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -55,8 +56,8 @@ for name, arxiv_id in PAPERS.items():
                             target_path.write_bytes(f.read())
             print(f"  Extracted tar for {name} ({len(list(out_dir.glob('*')))} files)")
             continue
-        except Exception:
-            pass
+        except (tarfile.TarError, EOFError, OSError) as exc:
+            print(f"  Not a tar archive for {name}: {exc}")
 
         # Try gzip single file
         try:
@@ -64,8 +65,8 @@ for name, arxiv_id in PAPERS.items():
             (out_dir / "main.tex").write_bytes(decompressed)
             print(f"  Extracted gzip single file for {name}")
             continue
-        except Exception:
-            pass
+        except (gzip.BadGzipFile, EOFError, OSError) as exc:
+            print(f"  Not a gzip archive for {name}: {exc}")
 
         # If plain text/tex
         if b"\\documentclass" in data or b"\\begin{document}" in data:
@@ -74,7 +75,7 @@ for name, arxiv_id in PAPERS.items():
             continue
 
         print(f"  Warning: Unknown format for {name} ({len(data)} bytes)")
-    except Exception as e:
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
         print(f"  Error fetching {name}: {e}")
 
 print("Done fetching sources.")
