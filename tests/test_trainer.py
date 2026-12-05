@@ -8,8 +8,9 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
-import torch
-from torch import nn
+
+torch = pytest.importorskip("torch")
+nn = torch.nn
 
 from trace_v2x.runner import resolve_checkpoint_dir
 from trace_v2x.trainer import build_training_hypes, resolve_train_limits, run_train

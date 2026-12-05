@@ -85,7 +85,7 @@ def test_write_metrics_json_and_csv(tmp_path: Path) -> None:
 
 
 def test_late_fusion_payload_kb_counts_collaborator_boxes_only() -> None:
-    import torch
+    torch = pytest.importorskip("torch")
 
     # sigmoid(0.0) = 0.5 > 0.20 (counts); sigmoid(-5.0) ~= 0.0067 <= 0.20 (ignored)
     ego_psm = torch.tensor([[[[5.0, 5.0]]]])  # ego must be excluded from tx payload
@@ -101,7 +101,7 @@ def test_late_fusion_payload_kb_counts_collaborator_boxes_only() -> None:
 
 
 def test_late_fusion_payload_kb_ego_only_returns_zero() -> None:
-    import torch
+    torch = pytest.importorskip("torch")
 
     output_dict = {"ego": {"psm": torch.tensor([[[[5.0]]]])}}
     assert late_fusion_payload_kb(output_dict, score_threshold=0.20) == 0.0

@@ -231,7 +231,7 @@ def test_cli_eval_accepts_no_fusion_and_late_fusion(tmp_path: Path) -> None:
 
 
 def test_run_single_batch_inference_no_fusion_uses_ego_only() -> None:
-    import torch
+    torch = pytest.importorskip("torch")
 
     from trace_v2x.runner import _run_single_batch_inference
 
@@ -265,7 +265,7 @@ def test_run_single_batch_inference_no_fusion_uses_ego_only() -> None:
 
 
 def test_run_single_batch_inference_late_fusion_runs_all_cavs_and_computes_kb() -> None:
-    import torch
+    torch = pytest.importorskip("torch")
 
     from trace_v2x.runner import _run_single_batch_inference
 

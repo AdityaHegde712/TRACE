@@ -8,12 +8,10 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-import torch
-import yaml
-from torch.utils.data import DataLoader
-
 from trace_v2x.dataloader import build_dataloader
 from trace_v2x.shims import apply_opencood_shims
+
+DataLoader: Any = None
 
 DEFAULT_TRAIN_DIR = Path("data/opv2v/train")
 DEFAULT_VALIDATE_DIR = Path("data/opv2v/validate")
@@ -123,6 +121,15 @@ def run_train(
         raise FileNotFoundError(f"Warm-start checkpoint not found: {warm_start_path}")
 
     apply_opencood_shims()
+    import torch
+    import yaml
+
+    loader_cls = DataLoader
+    if loader_cls is None:
+        from torch.utils.data import DataLoader as _TorchDataLoader
+
+        loader_cls = _TorchDataLoader
+
     yaml_utils, train_utils, build_dataset = _import_opencood_train_modules()
 
     hypes = build_training_hypes(config_path, train_dir, validate_dir, yaml_utils_mod=yaml_utils)
@@ -150,7 +157,7 @@ def run_train(
         shuffle=True,
         pin_memory=False,
         drop_last=True,
-        dataloader_cls=DataLoader,
+        dataloader_cls=loader_cls,
     )
     val_loader = build_dataloader(
         val_dataset,
@@ -159,7 +166,7 @@ def run_train(
         shuffle=False,
         pin_memory=False,
         drop_last=False,
-        dataloader_cls=DataLoader,
+        dataloader_cls=loader_cls,
     )
 
     device = torch.device(device_name if torch.cuda.is_available() else "cpu")

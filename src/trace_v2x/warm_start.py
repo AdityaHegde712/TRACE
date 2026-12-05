@@ -6,12 +6,12 @@ import json
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
-
-import torch
-from torch import Tensor
+from typing import TYPE_CHECKING, Any
 
 from trace_v2x.shims import apply_opencood_shims
+
+if TYPE_CHECKING:
+    from torch import Tensor
 
 WARM_START_PREFIXES: tuple[str, ...] = ("pillar_vfe.", "scatter.", "backbone.")
 
@@ -82,6 +82,7 @@ def build_warm_start_checkpoint(
         raise FileNotFoundError(f"Where2comm config not found: {where2comm_config_path}")
 
     apply_opencood_shims(opencood_root)
+    import torch
     from opencood.hypes_yaml import yaml_utils
     from opencood.tools import train_utils
 

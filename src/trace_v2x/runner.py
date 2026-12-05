@@ -7,10 +7,12 @@ import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
-import torch
+
+if TYPE_CHECKING:
+    import torch
 
 from trace_v2x.bev_render import render_bev_frame
 from trace_v2x.dataloader import build_dataloader
@@ -102,6 +104,7 @@ def _load_model_for_eval(
     comm_thre: float | None,
     device: torch.device,
 ) -> tuple[dict[str, Any], torch.nn.Module]:
+    import torch
     from opencood.hypes_yaml import yaml_utils
     from opencood.tools import train_utils
 
@@ -182,6 +185,7 @@ def run_eval(
 ) -> list[EvalRecord]:
     """Run headless OpenCOOD evaluation and write metrics/BEV artifacts."""
     apply_opencood_shims()
+    import torch
     from opencood.tools import inference_utils, train_utils
     from opencood.utils import eval_utils
 
@@ -319,6 +323,7 @@ def run_warm_start(
 
     if verify_sample:
         apply_opencood_shims()
+        import torch
         from opencood.tools import inference_utils, train_utils
 
         device = torch.device(device_name if torch.cuda.is_available() else "cpu")

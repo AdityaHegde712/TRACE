@@ -10,6 +10,8 @@ from unittest.mock import patch
 
 import pytest
 
+torch = pytest.importorskip("torch")
+
 from trace_v2x.dataloader import PicklableDatasetWrapper, build_dataloader
 
 

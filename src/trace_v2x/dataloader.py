@@ -5,12 +5,12 @@ from __future__ import annotations
 import pickle
 from typing import Any
 
-from torch.utils.data import DataLoader, Dataset
-
 from trace_v2x.shims import apply_opencood_shims
 
+DataLoader: Any = None
 
-class PicklableDatasetWrapper(Dataset):
+
+class PicklableDatasetWrapper:
     """Wrap an OpenCOOD dataset so Windows spawn workers lazily rebuild pre_processor."""
 
     def __init__(self, dataset: Any) -> None:
@@ -75,6 +75,10 @@ def build_dataloader(
         raise ValueError(f"num_workers must be >= 0, got {num_workers}")
 
     loader_cls = dataloader_cls or DataLoader
+    if loader_cls is None:
+        from torch.utils.data import DataLoader as _TorchDataLoader
+
+        loader_cls = _TorchDataLoader
     if num_workers == 0:
         return loader_cls(
             dataset,
